@@ -4,3 +4,4 @@ __pycache__/
 # Generated validation reports are CI artifacts, not versioned source.
 /docs/GUIDE-VALIDATION-*.json
 /docs/STORAGE-VALIDATION-*.json
+/docs/GUIDE-AUDIT-*.json

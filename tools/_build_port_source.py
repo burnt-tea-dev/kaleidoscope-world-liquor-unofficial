@@ -304,13 +304,15 @@ js(BP/'scripts/visual-items.js','VISUAL_ITEMS',viewitems)
 js(BP/'scripts/compact-items.js','COMPACT_ITEMS',[i for i in viewitems if (i.split('_q')[0] not in [ident(x) for x in blocked]) and (not i.startswith(KT+':') or i.split(':')[1].split('_q')[0] in ['empty_bottle','molotov','watermelon_juice','champagne','glowflower_brew','honey_wine','ice_wine','luminous_bride','plum_wine','polaris_sweet_white','red_queen','sakura_wine','sauvignon_blanc_dry_white','sherry','vinegar','whiskey','wine'])])
 seat=read(TAV/'runtime/BP/entities/seat_white.json');seat['minecraft:entity']['description']['identifier']=NS+':seat';seat['minecraft:entity']['components']['minecraft:type_family']={'family':['kwl_visual']};write(BP/'entities/seat.json',seat)
 seat_client=read(TAV/'runtime/RP/entity/runtime_sofa_seat.entity.json');seat_client['minecraft:client_entity']['description']['identifier']=NS+':seat';write(RP/'entity/seat.json',seat_client)
-# All custom sounds remain namespace-local.
+# Sound definitions use Java event metadata and the checked-in RP audio.
 sounddefs={}
 for key,entry in read(UP/f'assets/{NS}/sounds.json').items():
  sounds=[]
  for value in entry['sounds']:
   value={'name':value} if isinstance(value,str) else value
-  source=UP/f'assets/{NS}/sounds/{value["name"].split(":")[1]}.ogg';dst=RP/f'sounds/kwl/{source.name}';dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dst)
+  name=Path(value['name'].split(':',1)[1]).name
+  dst=RP/'sounds/kwl'/(name+'.ogg')
+  if not dst.is_file():raise FileNotFoundError(dst)
   sounds.append({'name':str(dst.relative_to(RP).with_suffix('')),'stream':value.get('stream',False),'weight':value.get('weight',1)})
  sounddefs[NS+'.'+key]={'category':'record' if 'music_disc' in key else 'player','sounds':sounds}
 write(RP/'sounds/sound_definitions.json',{'format_version':'1.14.0','sound_definitions':sounddefs})
