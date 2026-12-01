@@ -7,8 +7,7 @@ JAR 的所有 1060 種方塊／26684 個 possible states，完整生成只執行
 
 - `vanilla-shape-catalog.json`：完整 compact source catalog，26505 個 static states、
   22 種 dynamic 方塊的 179 個 states、320 組去重 collision AABB、20 種 fluid states。
-- `java-vanilla-block-catalog-1.21.1.js`：2,791,130 bytes 自有 generated 數值資料與精確
-  key lookup helper，沒有導入任何 runtime。
+- [`respawn-catalog.js`](../runtime/BP/scripts/respawn-catalog.js)：遊戲使用的精簡數值表，首次使用重生效果時載入。
 - `CATALOG-RECEIPT.json`：來源、實際 source method、範圍、成本與界線。
 - `catalog-counterexamples.json`：完整 26684 key round-trip 與 9 個具體反例。
 
@@ -32,19 +31,9 @@ dangerous、bottom slab=.5／UP sturdy=false、top slab UP sturdy=true、source 
 collision 空但 nonempty fluid／MOTION_BLOCKING=true、ladder CLIMBABLE、end portal
 INVALID_SPAWN_INSIDE、床=.5625。
 
-## 精確查詢
+## 碰撞資料的適用範圍
 
-```js
-import {javaStaticStateFacts, javaDynamicStateObservation, JAVA_BLOCK_FLAGS}
- from './java-vanilla-block-catalog-1.21.1.js';
-const bottom = javaStaticStateFacts('minecraft:oak_slab', {
- type: 'bottom', waterlogged: false
-});
-// bottom.collisionBoxes; bottom.flags; bottom.fluid
-```
-
-Dynamic shape observation 只由獨立 `javaDynamicStateObservation` 提供；static lookup
-拒絕所有 dynamic states。179 個 dynamic state 資料來自原點、空周遭、無 block entity、
+來源 JSON 將靜態狀態與動態狀態的觀察分開保存。179 個 dynamic state 資料來自原點、空周遭、無 block entity、
 `CollisionContext.empty()`，因此只能視為這個 context 的觀察，不能當作實際世界的
 固定碰撞形狀。Moving piston、各色 shulker box、bamboo、scaffolding、powder snow、
 pointed dripstone 仍須個別實作其原作 block entity、座標 offset 或 context 邏輯。
@@ -60,21 +49,13 @@ Mojang Studios / Minecraft 1.21.1。公開資料可使用自有 harness 與這�
 官方物件和 mappings 的來源 URL 已保存於 catalog.source，既有 library provenance
 另保存在 `library-provenance.json`。
 
-在本目錄執行：
+要從已提交的來源 JSON 更新遊戲數值表，在 repo 根目錄執行：
 
 ```bash
-javac -proc:none -cp 'libraries/*:.' -d . VanillaShapeCatalogOracle.java
-java -Xmx512m -Djava.awt.headless=true \
- -cp '.:/root/senluo-baseline-20260930/full-java-parity-20261006/minecraft-1.21.1-client.jar:libraries/*' \
- org.senluo.oracle.VanillaShapeCatalogOracle \
- /root/senluo-baseline-20260930/full-java-parity-20261006/minecraft-1.21.1-client.jar \
- vanilla-shape-catalog.json
-/root/senluo-baseline-20260930/venv/bin/python build_numeric_catalog.py
-node check_numeric_catalog.mjs
+python3 tools/respawn/build_numeric_catalog.py
+node tools/respawn/check_numeric_catalog.mjs
 ```
 
-同一來源與 unchanged catalog 不必為維持證據而重跑上述完整生成。
-
-The committed data/harness and development/respawn catalog are source foundations only. No collision facts are silently applied to Bedrock blocks, and dynamic/unknown state mappings remain unimplemented. Jars, external libraries, worlds and machine-specific execution logs are not redistributed.
-
-The committed executable checks are `node tools/respawn/check_numeric_catalog.mjs` and `node tests/respawn-source.test.mjs`. The self-written Java oracle sources are under tools/respawn; compile both with the official core libraries and supply the official 1.21.1 client JAR and output JSON as its two arguments. `python tools/respawn/build_numeric_catalog.py` lowers the committed source JSON into the development numeric catalog; it does not edit exported runtime or install anything.
+只有要重新擷取 Java 數值時，才需在外部工作目錄以官方 1.21.1 client JAR
+及其 libraries 編譯並執行 `VanillaShapeCatalogOracle.java`。將 JAR 和輸出 JSON
+路徑依序傳入 oracle。保留既有來源檔，直到確認新輸出涵蓋相同資料。
