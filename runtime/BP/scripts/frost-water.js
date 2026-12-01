@@ -1,6 +1,7 @@
 import {queueFrostedIce,flushFrostedIce,frostBlock} from './frost-aging.js';
 /** Current Java 1.1.11 EventHandlers.freezeWater selection.
- * The Java source uses radius 3 + effect amplifier. The runtime calls this on block entry.
+ * The Java source uses radius 3 + effect amplifier. Bedrock scans on grounded
+ * block entry and rechecks the next tick after the frost scheduler melts ice.
  * Native scheduled aging is supplied by the source-backed owned scheduler.
  */
 export function freezeWater(entity,amplifier){

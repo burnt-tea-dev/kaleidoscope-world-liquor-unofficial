@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FROST,FrostAgingScheduler,frostDelay,setFrostAgingScheduler} from '../runtime/BP/scripts/frost-aging.js';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {FROST,FrostAgingScheduler,frostDelay,queueFrostedIce,setFrostAgingScheduler} from '../runtime/BP/scripts/frost-aging.js';
 import {freezeWater} from '../runtime/BP/scripts/frost-water.js';
 const loc=(x=0,y=80,z=0)=>({x,y,z});
 function fixture(){
@@ -24,6 +26,45 @@ test('original first queue wins, then three ages and melt at real source delays'
  for(let i=0;i<20;i++)s.tick();assert.equal(f.block(loc()).permutation.getState('age'),3);
  for(let i=0;i<20;i++)s.tick();assert.equal(f.block(loc()).typeId,'minecraft:water');assert.equal(s.rows.size,0);
  assert.equal(f.properties.size,2);
+});
+test('production Frost Walker scans once after ice melts while the player stands still',()=>{
+ const f=fixture(),ice=loc(1),getBlock=f.dimension.getBlock;
+ f.ice(ice,3);
+ f.dimension.getBlock=p=>{
+  const block=getBlock(p);
+  if(block.typeId==='minecraft:air')return {...block,isAir:true};
+  if(block.typeId==='minecraft:water')return {...block,permutation:{getState:()=>0}};
+  return block;
+ };
+ const actor={id:'stationary',typeId:'minecraft:player',location:{x:.5,y:81,z:.5},dimension:f.dimension,isOnGround:true};
+ const scans=[],signal={subscribe(){}};
+ const afterEvents=new Proxy({}, {get:()=>signal});
+ const system={currentTick:0,afterEvents,runInterval(){}};
+ const source=fs.readFileSync(new URL('../runtime/BP/scripts/effects.js',import.meta.url),'utf8')
+  .replace(/^import .*;\n/gm,'').replaceAll('export ','');
+ const context=vm.createContext({
+  world:{...f.world,beforeEvents:{entityHurt:signal},afterEvents},system,
+  FrostAgingScheduler:class extends FrostAgingScheduler {
+   constructor(world,options){super(world,{...options,random:()=>0});}
+  },
+  setFrostAgingScheduler,JavaKillCredit:class{prune(){}},AcceptedHurtFeedback:class{},CriticalFeedback:class{},
+  installJavaRespawn(){},createBeheading(){},installDeathDrops(){},
+  getTavernEffectEntities:()=>[actor],readTavernEffects:()=>({frost_walker:{amplifier:0}}),
+  freezeWater(player,amplifier){scans.push(system.currentTick);return freezeWater(player,amplifier);}
+ });
+ vm.runInContext(source,context);
+ vm.runInContext('installEffects()',context);
+ const tick=vm.runInContext('tick',context);
+ try{
+  queueFrostedIce(f.dimension,ice);
+  for(let i=1;i<=60;i++){system.currentTick=i;tick();}
+  assert.equal(f.block(ice).typeId,'minecraft:water');
+  assert.deepEqual(scans,[1]);
+  system.currentTick=61;tick();
+  assert.equal(f.block(ice).typeId,FROST);
+  system.currentTick=62;tick();
+  assert.deepEqual(scans,[1,61]);
+ }finally{setFrostAgingScheduler(undefined);}
 });
 test('darkness reschedules and only queue changes or the heartbeat checkpoint the clock',()=>{
  const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});

@@ -39,10 +39,17 @@ function registeredProduction(f){
  vm.runInContext(source,context);vm.runInContext('installEffects()',context);
  return {worldProperties,callbacks,interact:event=>{for(const callback of interactions)callback(event);},flush:()=>{while(deferred.length)deferred.shift()();},emit:(id,payload,extra={})=>{const event={id:'kaleidoscope_world_liquor:'+id,sourceType:'Server',message:typeof payload==='string'?payload:JSON.stringify(payload),...extra};for(const callback of callbacks)callback(event);},again:()=>vm.runInContext('installEffects()',context)};
 }
-test('actual production Respawn uses the first Java anchor candidate without forced/yaw/provider and preserves source sound/Hunger order',async()=>{
- setJavaRespawnContextProvider(undefined);const f=fixture(), result=production(f);
+test('the first direct Respawn call waits for the Java block catalog before teleporting',async()=>{
+ const f=fixture();
+ const pending=applyJavaRespawn(f.player,f.world);
  assert.deepEqual(f.calls.map(row=>row[0]),['sound']);
- await result;
+ const result=await pending;
+ assert.equal(result.status,'ready');
+ assert.deepEqual(f.player.location,{x:10.5,y:64,z:9.5});
+});
+test('actual production Respawn uses the first Java anchor candidate without forced/yaw/provider and preserves source sound/Hunger order',async()=>{
+ setJavaRespawnContextProvider(undefined);const f=fixture();
+ await production(f);
  assert.deepEqual(f.calls.map(row=>row[0]),['sound','teleport','sound','effect']);
  assert.deepEqual(f.calls[1][1],{x:10.5,y:64,z:9.5});assert.equal('keepVelocity' in f.calls[1][2],false);
  assert.equal(f.calls[1][2].rotation.x,0);assert.ok(Number.isFinite(f.calls[1][2].rotation.y));

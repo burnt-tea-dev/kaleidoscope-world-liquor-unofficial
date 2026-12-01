@@ -2,7 +2,9 @@ let catalog, pendingCatalog;
 
 export function loadRespawnCatalog(){
  if(catalog)return;
- pendingCatalog??=import('./respawn-catalog.js').then(module=>{catalog=module;});
+ pendingCatalog??=import('./respawn-catalog.js')
+  .then(module=>{catalog=module;})
+  .catch(error=>{pendingCatalog=undefined;throw error;});
  return pendingCatalog;
 }
 /** A requested source fact is unresolved, rather than a proven rejected site. */

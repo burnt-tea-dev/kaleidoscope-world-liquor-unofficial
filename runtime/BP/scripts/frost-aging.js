@@ -17,8 +17,9 @@ export function queueFrostedIce(dimension,p){installed?.place(dimension,p);}
 export function flushFrostedIce(){installed?.flush();}
 
 export class FrostAgingScheduler {
- constructor(world,{random=Math.random}={}){
+ constructor(world,{random=Math.random,onMelt}={}){
   this.world=world;this.random=random;this.rows=new Map();this.shards=new Map();this.watched=new Map();this.dirty=new Set();
+  this.onMelt=onMelt;
   this.clock=world.getDynamicProperty(CLOCK)??0;
   this.savedClock=this.clock;
   this.order=world.getDynamicProperty(ORDER)??0;
@@ -60,6 +61,7 @@ export class FrostAgingScheduler {
  }
  melt(row,block){
   block.setType(row.dimension==='minecraft:nether'?'minecraft:air':'minecraft:water');
+  this.onMelt?.();
   this.forget(row);this.watched.delete(key(row.dimension,row.p));
   // Java setBlockAndUpdate notifies neighbors with the OLD frosted-ice type.
   this.notify(row);

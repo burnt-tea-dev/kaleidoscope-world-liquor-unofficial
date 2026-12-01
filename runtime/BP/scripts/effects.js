@@ -19,7 +19,7 @@ import {applyJavaRespawn,installJavaRespawn} from './respawn-adapter.js';
 import {world,system,EffectTypes,ItemStack,ItemTypes,MolangVariableMap} from '@minecraft/server';
 export const NS='kaleidoscope_world_liquor';
 const jumps=new Map(),frostPositions=new Map();
-let frostAging,deathDrops,beheading;
+let frostAging,frostMelted=false,deathDrops,beheading;
 const killCredit=new JavaKillCredit({now:()=>system.currentTick,resolve:id=>{try{return world.getEntity(id);}catch{return undefined;}}});
 const acceptedFeedback=new AcceptedHurtFeedback(system);
 const criticalFeedback=new CriticalFeedback(system,{delivery:acceptedFeedback,variables:()=>new MolangVariableMap()});
@@ -73,7 +73,7 @@ function jump(p,reverse,lava=lavaContact(p),air=false){
  const at={x:Math.floor(p.location.x),y:Math.floor(p.location.y),z:Math.floor(p.location.z)},factor=b=>b?.typeId==='minecraft:honey_block'?.5:1,foot=factor(p.dimension.getBlock(at)),other=factor(p.dimension.getBlock({...at,y:reverse?at.y+1:Math.floor(p.location.y-.2)}));
  const target=air?sourceMultiJumpVelocity({reverse,jumpBoost:p.getEffect('jump_boost')?.amplifier}):sourceJumpVelocity({reverse,jumpFactor:foot===1?other:foot,jumpBoost:p.getEffect('jump_boost')?.amplifier,sprinting:p.isSprinting,yaw:p.getRotation().y}),velocity=p.getVelocity();const impulse=nativeJumpImpulse(velocity,target,{slowFalling:!!p.getEffect('slow_falling'),lava});p.applyImpulse(impulse);return impulse.y;
 }
-function freezeAfterMovement(player,amplifier){
+function freezeFromGroundedPosition(player,amplifier){
  if(!player.isOnGround)return;
  const {x,y,z}=player.location;
  const position=`${player.dimension.id}/${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
@@ -81,7 +81,12 @@ function freezeAfterMovement(player,amplifier){
  freezeWater(player,amplifier);
  frostPositions.set(player.id,position);
 }
-export function tick(){frostAging?.tick();if(system.currentTick%20===0)killCredit.prune();
+export function tick(){
+ if(frostMelted){
+  frostPositions.clear();
+  frostMelted=false;
+ }
+ frostAging?.tick();if(system.currentTick%20===0)killCredit.prune();
  // Fresh host snapshots already identify every player/mob this pack can affect.
  // Retire movement state when the recipient expires, without polling idle players.
  const entities=getTavernEffectEntities(world,NS);
@@ -97,7 +102,7 @@ export function tick(){frostAging?.tick();if(system.currentTick%20===0)killCredi
  const heal=state.continuous_heal;if(heal){const h=p.getComponent('minecraft:health');if(h&&h.currentValue>0&&h.currentValue<h.effectiveMax)h.setCurrentValue(Math.min(h.effectiveMax,Math.fround(Math.fround(h.currentValue)+Math.fround(heal.amplifier+1))));}
  const pendingImpulseY=p.typeId==='minecraft:player'?motion(p,state):0;
  if(state.captain_gift)applyCaptainWaterStep(p,{underWater:eyesUnderWater(p),pendingImpulseY});
- if(p.typeId==='minecraft:player'&&state.frost_walker)freezeAfterMovement(p,state.frost_walker.amplifier);
+ if(p.typeId==='minecraft:player'&&state.frost_walker)freezeFromGroundedPosition(p,state.frost_walker.amplifier);
  }catch(e){console.warn('[World Liquor effect behaviour] '+e);}
 }
 function wearingUsableElytra(p){
@@ -107,7 +112,7 @@ function wearingUsableElytra(p){
  return !durability||durability.damage<durability.maxDurability-1;
 }
 export function installEffects(){
- frostAging=new FrostAgingScheduler(world);setFrostAgingScheduler(frostAging);
+ frostAging=new FrostAgingScheduler(world,{onMelt:()=>{frostMelted=true;}});setFrostAgingScheduler(frostAging);
  installJavaRespawn(world,system);
  beheading=createBeheading(system,{random:()=>Math.random()});
  deathDrops=installDeathDrops(world,system,{read,killCredit,createStack:(id,amount)=>new ItemStack(id,amount),lookup:id=>ItemTypes.get(id),random:()=>Math.random()});

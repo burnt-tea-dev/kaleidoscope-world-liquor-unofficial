@@ -148,7 +148,7 @@ Pudding remainder follows Java `CompatFoodItem.finishUsingItem`: after the effec
 
 ## 0.1.170 — 2026-10-28
 
-Complete the current Java content adoption with native waterlogged-eye detection. Preserve the frozen W169 identity as an unpublished predecessor; all adopted lamps, cabinets, Luck+ and current effects carry forward. See [the final release scope](docs/RELEASE-NOTES-0.1.170.md).
+Complete the current Java content adoption with native waterlogged-eye detection. Preserve the frozen W169 identity as an unpublished predecessor; all adopted lamps, cabinets, Luck+ and current effects carry forward. See [the final release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.170.md).
 
 ## 0.1.169 — 2026-10-28
 
@@ -218,7 +218,7 @@ Pair both packs with Tavern0.6.176 and optional Grilling2.8.154 source checks. C
 
 ## 0.1.152
 
-Pair both packs exactly with Tavern 0.6.175 and update their release/module identities plus the payload version. Preserve all functional W151 payload data and every other non-manifest runtime byte. The optional source-check peer is Grilling 2.8.153; final canonical T175/G153 commit pins are recorded in a metadata-only follow-up. The frozen runtime/archive is unchanged. Local exact-peer checks and canonical CI remain distinct from publication readiness. W151 and earlier release histories remain unchanged. Complete-family native/saved-world gates and human client acceptance remain separate and pending. See [pairing scope](docs/RELEASE-NOTES-0.1.152.md).
+Pair both packs exactly with Tavern 0.6.175 and update their release/module identities plus the payload version. Preserve all functional W151 payload data and every other non-manifest runtime byte. The optional source-check peer is Grilling 2.8.153; final canonical T175/G153 commit pins are recorded in a metadata-only follow-up. The frozen runtime/archive is unchanged. Local exact-peer checks and canonical CI remain distinct from publication readiness. W151 and earlier release histories remain unchanged. Complete-family native/saved-world gates and human client acceptance remain separate and pending. See [pairing scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.152.md).
 
 ## 0.1.148
 
@@ -226,7 +226,7 @@ Pair with Tavern 0.6.170 using exact BP/RP dependencies and synchronized release
 
 ## 0.1.147
 
-Move the existing animated freezer material definitions to the standard `materials/entity.material` entry and verify every World Liquor entity/render-controller material alias against its registry and builtin parent. Preserve texture pixels, alpha, UV animation, recipes and storage; pair with Tavern 0.6.169 and retain the optional Grilling 2.8.144 source-check peer. [Source evidence](docs/evidence/freezer-material-registry-20261015.md) records the client failure and source checks; actual restored client rendering remains pending.
+Move the existing animated freezer material definitions to the standard `materials/entity.material` entry and verify every World Liquor entity/render-controller material alias against its registry and builtin parent. Preserve texture pixels, alpha, UV animation, recipes and storage; pair with Tavern 0.6.169 and retain the optional Grilling 2.8.144 source-check peer. [Source evidence](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/evidence/freezer-material-registry-20261015.md) records the client failure and source checks; actual restored client rendering remains pending.
 
 ## 0.1.146
 
@@ -250,19 +250,19 @@ Filter unrelated script events before foundation payload byte counting/parsing, 
 
 ## 0.1.126
 
-Prepare complete registration packets in bounded startup batches before BEGIN; preserve protocol bytes, recipes, timing, assets and storage semantics. Pair with Tavern T149 and Grilling G130. See [release scope](docs/RELEASE-NOTES-0.1.126.md). Native performance and human acceptance remain separately tracked.
+Prepare complete registration packets in bounded startup batches before BEGIN; preserve protocol bytes, recipes, timing, assets and storage semantics. Pair with Tavern T149 and Grilling G130. See [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.126.md). Native performance and human acceptance remain separately tracked.
 
 ## 0.1.124
 
-Draft-only exact pairing with Tavern T147 (HUD200). Preserve all W123 gameplay, guide data, recipes and assets; update only package, module, dependency and payload identities with an append-only freeze. See [candidate scope](docs/RELEASE-NOTES-0.1.124.md).
+Draft-only exact pairing with Tavern T147 (HUD200). Preserve all W123 gameplay, guide data, recipes and assets; update only package, module, dependency and payload identities with an append-only freeze. See [candidate scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.124.md).
 
 ## 0.1.122
 
-Pair both packs with Tavern T145 and keep the current G125 integration peer. Preserve all W121 gameplay, guide data and assets; see [release scope](docs/RELEASE-NOTES-0.1.122.md).
+Pair both packs with Tavern T145 and keep the current G125 integration peer. Preserve all W121 gameplay, guide data and assets; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.122.md).
 
 ## 0.1.121
 
-Pair both packs with Tavern T144 and pin the current G125 integration peer. Preserve all W120 gameplay, guide data and assets; see [release scope](docs/RELEASE-NOTES-0.1.121.md).
+Pair both packs with Tavern T144 and pin the current G125 integration peer. Preserve all W120 gameplay, guide data and assets; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.121.md).
 
 ## 0.1.120
 
@@ -270,7 +270,7 @@ Fix direct LivingEntity admission for beheading and elbow feedback while preserv
 
 ## 0.1.119
 
-保留 canonical W118 魚類 LivingEntity 效果入口、確認重生錨與全部指南，只同步身份及 Tavern T142 相依。 見[本版說明](docs/RELEASE-NOTES-0.1.119.md)。
+保留 canonical W118 魚類 LivingEntity 效果入口、確認重生錨與全部指南，只同步身份及 Tavern T142 相依。 見[本版說明](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.119.md)。
 
 ## 0.1.118
 
@@ -282,7 +282,7 @@ Fix direct LivingEntity admission for beheading and elbow feedback while preserv
 
 ## 0.1.116
 
-保留已發布主線 67 個三語指南條目，整合確認下界重生錨修補，配對 Tavern T139／Grilling G122；保存舊 trial 與已發布 W113 的各自來源及歷史。 見 [本版說明](docs/RELEASE-NOTES-0.1.116.md)。
+保留已發布主線 67 個三語指南條目，整合確認下界重生錨修補，配對 Tavern T139／Grilling G122；保存舊 trial 與已發布 W113 的各自來源及歷史。 見 [本版說明](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.116.md)。
 
 ## 0.1.113
 
@@ -295,7 +295,7 @@ Rewrite all 67 product and furniture guide entries with brief uses, complete pre
 ## 0.1.114
 
 - 保留 W113 全部重生錨／作者適配，僅同步 identity 與 Tavern 0.6.137 宿主相依。
-- [本版驗證與限制](docs/RELEASE-NOTES-0.1.114.md)。
+- [本版驗證與限制](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.114.md)。
 
 
 ## 0.1.113
@@ -305,32 +305,32 @@ Rewrite all 67 product and furniture guide entries with brief uses, complete pre
 
 ## 0.1.112
 
-Update the exact Tavern dependency to 0.6.135 with a fresh package identity. All W111 World Liquor gameplay, data and artwork remain unchanged, and W111/W110 histories are preserved. The reviewed T135 peer is pinned; new paired CI and native/client acceptance remain pending; see [release scope](docs/RELEASE-NOTES-0.1.112.md).
+Update the exact Tavern dependency to 0.6.135 with a fresh package identity. All W111 World Liquor gameplay, data and artwork remain unchanged, and W111/W110 histories are preserved. The reviewed T135 peer is pinned; new paired CI and native/client acceptance remain pending; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.112.md).
 
 ## 0.1.111
 
-Pair both packs with Tavern 0.6.134 while preserving the current-author Dassai correction, four cocktail models and source-art checks from W110. The reviewed T134 source is pinned; final paired CI and native/client acceptance remain pending; see [release scope](docs/RELEASE-NOTES-0.1.111.md).
+Pair both packs with Tavern 0.6.134 while preserving the current-author Dassai correction, four cocktail models and source-art checks from W110. The reviewed T134 source is pinned; final paired CI and native/client acceptance remain pending; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.111.md).
 
 ## 0.1.110
 
-Restore current-author Dassai Q3–Q6 Luck amplifiers1/3/5/7 and four coupled cocktail models/atlases plus two authored inventory sprites. Retain reviewed T132/G119 pairing and original W109 histories; see [release scope](docs/RELEASE-NOTES-0.1.110.md).
+Restore current-author Dassai Q3–Q6 Luck amplifiers1/3/5/7 and four coupled cocktail models/atlases plus two authored inventory sprites. Retain reviewed T132/G119 pairing and original W109 histories; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.110.md).
 
 ## 0.1.109
 
-Pair both packs with Tavern 0.6.132 for its shared splash dispatch, shaker input/rollback, living-recipient and presentation repairs. World Liquor gameplay, recipes and guide data retain their existing content; [release scope](docs/RELEASE-NOTES-0.1.109.md) separates exact pairing from native/client/live acceptance.
+Pair both packs with Tavern 0.6.132 for its shared splash dispatch, shaker input/rollback, living-recipient and presentation repairs. World Liquor gameplay, recipes and guide data retain their existing content; [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.109.md) separates exact pairing from native/client/live acceptance.
 
 ## 0.1.108 candidate
 
-Prepare both packs for Tavern 0.6.131 and recognize Grilling 2.8.118's two additional zero-collision displays in shared Respawn checks. Unknown helpers remain rejected. Release freeze and native/client/live verification are pending; see [candidate scope](docs/RELEASE-NOTES-0.1.108.md).
+Prepare both packs for Tavern 0.6.131 and recognize Grilling 2.8.118's two additional zero-collision displays in shared Respawn checks. Unknown helpers remain rejected. Release freeze and native/client/live verification are pending; see [candidate scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.108.md).
 
 ## 0.1.107
 
-Pair both packs with Tavern 0.6.130 for its native-label routing and storage-display maintenance repairs. World Liquor gameplay and the shared seven-section guide data remain unchanged; see [release scope](docs/RELEASE-NOTES-0.1.107.md).
+Pair both packs with Tavern 0.6.130 for its native-label routing and storage-display maintenance repairs. World Liquor gameplay and the shared seven-section guide data remain unchanged; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.107.md).
 
 ## 0.1.106
 
-Pair both packs with Tavern 0.6.129 for its cocktail interaction, placed shaker preservation, presentation and supported-effect repairs. World Liquor recipes and the shared guide projection remain on the existing API; see [release scope](docs/RELEASE-NOTES-0.1.106.md).
+Pair both packs with Tavern 0.6.129 for its cocktail interaction, placed shaker preservation, presentation and supported-effect repairs. World Liquor recipes and the shared guide projection remain on the existing API; see [release scope](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/RELEASE-NOTES-0.1.106.md).
 
 The maintained version is declared in [baseline.json](baseline.json). Append-only package identities are recorded in [release-history.json](release-history.json); source changes and their scoped verification are in the matching `docs/RELEASE-NOTES-<version>.md` and [GitHub Releases](https://github.com/casama233/kaleidoscope-world-liquor-unofficial/releases).
 
-The mixed historical installation, build and regression descriptions formerly on the homepage are preserved in [the archived README](docs/archive/README-before-current-build-20261008.md). Its 0.1.16/0.1.37, Tavern 0.6.53 and Cookery 1.0.6 instructions are historical, not the current package contract.
+The mixed historical installation, build and regression descriptions formerly on the homepage are preserved in [the archived README](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/98012b796845857825dfb76dc7e6935fa526725e/docs/archive/README-before-current-build-20261008.md). Its 0.1.16/0.1.37, Tavern 0.6.53 and Cookery 1.0.6 instructions are historical, not the current package contract.
