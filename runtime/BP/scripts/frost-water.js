@@ -1,6 +1,6 @@
 import {queueFrostedIce,flushFrostedIce,frostBlock} from './frost-aging.js';
 /** Current Java 1.1.11 EventHandlers.freezeWater selection.
- * The source PlayerTick.Post calls this every tick with radius 3 + effect amplifier.
+ * The Java source uses radius 3 + effect amplifier. The runtime calls this on block entry.
  * Native scheduled aging is supplied by the source-backed owned scheduler.
  */
 export function freezeWater(entity,amplifier){

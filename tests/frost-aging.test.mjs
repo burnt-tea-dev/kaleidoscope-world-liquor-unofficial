@@ -25,8 +25,25 @@ test('original first queue wins, then three ages and melt at real source delays'
  for(let i=0;i<20;i++)s.tick();assert.equal(f.block(loc()).typeId,'minecraft:water');assert.equal(s.rows.size,0);
  assert.equal(f.properties.size,2);
 });
-test('darkness reschedules without a guessed lifetime; restart and /time independent clock',()=>{
- const f=fixture();f.ice(loc(),0,4);let s=new FrostAgingScheduler(f.world,{random:()=>0});s.place(f.dimension,loc());s.flush();for(let i=0;i<35;i++)s.tick();s=new FrostAgingScheduler(f.world,{random:()=>0});for(let i=0;i<165;i++)s.tick();assert.equal(f.block(loc()).permutation.getState('age'),0);assert.equal(s.rows.size,1);assert.equal(s.clock,200);
+test('darkness reschedules and only queue changes or the heartbeat checkpoint the clock',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});
+ f.ice(loc(),0,4);s.place(f.dimension,loc());s.flush();
+ for(let i=0;i<59;i++)s.tick();
+ assert.equal(f.writes.filter(key=>key==='kwl:frost_clock').length,0);
+ s.tick();
+ assert.equal(f.properties.get('kwl:frost_clock'),60);
+ for(let i=0;i<19;i++)s.tick();
+ const restored=new FrostAgingScheduler(f.world,{random:()=>0});
+ assert.equal(restored.clock,60);
+ assert.equal(f.block(loc()).permutation.getState('age'),0);
+ assert.equal(restored.rows.size,1);
+
+ const paused=fixture(),scheduler=new FrostAgingScheduler(paused.world,{random:()=>0});
+ paused.ice(loc());scheduler.place(paused.dimension,loc());scheduler.flush();paused.setLoaded(false);
+ for(let i=0;i<100;i++)scheduler.tick();
+ assert.equal(paused.properties.get('kwl:frost_clock'),1);
+ scheduler.tick();
+ assert.equal(paused.properties.get('kwl:frost_clock'),101);
 });
 test('unloaded work preserves remaining delay rather than aging or being forgotten',()=>{
  const f=fixture();f.ice(loc());let s=new FrostAgingScheduler(f.world,{random:()=>0});s.place(f.dimension,loc());s.flush();for(let i=0;i<30;i++)s.tick();f.setLoaded(false);for(let i=0;i<200;i++)s.tick();s=new FrostAgingScheduler(f.world,{random:()=>0});f.setLoaded(true);s.tick();for(let i=0;i<29;i++)s.tick();assert.equal(f.block(loc()).permutation.getState('age'),0);s.tick();assert.equal(f.block(loc()).permutation.getState('age'),1);
