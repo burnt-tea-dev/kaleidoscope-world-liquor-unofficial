@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {JAVA_BLOCK_CATALOG as C,JAVA_BLOCK_FLAGS as F,javaSourceStateKey,javaStaticStateFacts as lookup,javaDynamicStateObservation as dynamic} from '../../development/respawn/java-vanilla-block-catalog-1.21.1.js';
-import {javaBlockView,UnknownRespawnFact} from '../../runtime/BP/scripts/respawn-blocks.js';
+import {loadRespawnCatalog,javaBlockView,UnknownRespawnFact} from '../../runtime/BP/scripts/respawn-blocks.js';
+await loadRespawnCatalog();
 let checked=0;
 for(const [blockId,block] of Object.entries(C.blocks)){
  const names=Object.keys(block.properties).sort(),category=block.dynamic_shape?C.dynamic_states:C.static_states;

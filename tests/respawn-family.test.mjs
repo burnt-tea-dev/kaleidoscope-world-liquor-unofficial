@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {world,Dimension,BlockPermutation,ItemStack,reset,player} from './wall-record-mock.mjs';
+import {loadRespawnCatalog} from '../runtime/BP/scripts/respawn-blocks.js';
 import {applyJavaRespawn,setJavaRespawnContextProvider} from '../runtime/BP/scripts/respawn-adapter.js';
 import {peerSources,checkRespawnHelperDefinitions} from '../tools/check_respawn_helpers.mjs';
+await loadRespawnCatalog();
 
 const tavern=await import(pathToFileURL(path.join(peerSources.tavern,'runtime/BP/scripts/core/native-item-storage.js')));
 const grilling=await import(pathToFileURL(path.join(peerSources.grilling,'projects/grilling/gameplay_core/behavior_pack/scripts/core/storage.js')));
@@ -45,26 +47,26 @@ test('all 87 listed helper facts match the actual paired BP definitions, includi
  assert.deepEqual(checkRespawnHelperDefinitions(),{tavern:56,worldLiquor:21,grilling:10});
 });
 for(const [name,create] of [['Tavern cabinet',createTavernStorage],['Grilling seasoning bottle',createGrillingStorage]]){
- for(const foreign of [false,true])test(`production ${name} storage ${foreign?'retains unknown foreign collision rejection':'does not block shared Respawn'}`,()=>{
+ for(const foreign of [false,true])test(`production ${name} storage ${foreign?'retains unknown foreign collision rejection':'does not block shared Respawn'}`,async()=>{
   const f=fixture(),stored=create(f),before=world.getDynamicProperty(stored.key);
   f.dimension.getBlock=f.column;
   f.dimension.getEntities=()=>[f.actor,stored.entity,...(foreign?[{id:'foreign',typeId:'foreign:storage_helper',location:{x:512,y:64,z:512}}]:[])];
-  const result=applyJavaRespawn(f.actor,world);
+  const result=await applyJavaRespawn(f.actor,world);
   if(foreign){assert.equal(result.status,'unknown');assert.equal(result.fact,'local source collidable entity facts foreign:storage_helper');assert.deepEqual(f.calls,[]);}
   else{assert.equal(result.status,'ready');assert.equal(result.branch,'shared-column');assert.deepEqual(result.position,{x:.5,y:64,z:.5});assert.deepEqual(f.calls.map(row=>row[0]),['teleport','effect']);}
   assert.equal(world.getDynamicProperty(stored.key),before);assert.equal(world.getEntity(stored.entity.id),stored.entity);assert.deepEqual(stored.read(),[f.item]);
  });
 }
-test('G118 plate and recipe displays preserve shared Respawn while an unknown Grilling helper stays rejected',()=>{
+test('G118 plate and recipe displays preserve shared Respawn while an unknown Grilling helper stays rejected',async()=>{
  const f=fixture();f.dimension.getBlock=f.column;
  const displays=['kaleidoscope_grilling:plate_food_visual','kaleidoscope_grilling:recipe_icon_visual'].map((typeId,i)=>({id:'g118-display-'+i,typeId,location:{x:512,y:64,z:512}}));
  f.dimension.getEntities=()=>[f.actor,...displays];
- const ready=applyJavaRespawn(f.actor,world);
+ const ready=await applyJavaRespawn(f.actor,world);
  assert.equal(ready.status,'ready');assert.equal(ready.branch,'shared-column');
  assert.deepEqual(f.calls.map(row=>row[0]),['teleport','effect']);
  f.calls.length=0;
  displays.push({id:'unreviewed-g118',typeId:'kaleidoscope_grilling:unreviewed_visual',location:{x:512,y:64,z:512}});
- const unknown=applyJavaRespawn(f.actor,world);
+ const unknown=await applyJavaRespawn(f.actor,world);
  assert.equal(unknown.status,'unknown');assert.equal(unknown.fact,'local source collidable entity facts kaleidoscope_grilling:unreviewed_visual');
  assert.deepEqual(f.calls,[]);
 });

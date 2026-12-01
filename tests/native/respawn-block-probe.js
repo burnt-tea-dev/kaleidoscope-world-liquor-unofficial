@@ -1,12 +1,13 @@
 import {world,system,BlockPermutation} from '@minecraft/server';
-import {javaBlockView,sourceFullUpperFace} from './respawn-blocks.js';
+import {loadRespawnCatalog,javaBlockView,sourceFullUpperFace} from './respawn-blocks.js';
 import {anchorStandUpStages,selectStandUpPosition,findSafeDismount,respawnFloorHeight,respawnLookAtYaw,sourceBlockCollision,sourceBorderContains,JAVA_RESPAWN_DEFAULT_CONTEXT} from './respawn-adapter.js';
 const PREFIX='[RESPAWN_BLOCK_QA] ';const emit=x=>console.warn(PREFIX+JSON.stringify(x));
 function set(d,p,id,states={}){d.getBlock(p).setPermutation(BlockPermutation.resolve(id,states));}
 function bounds(p){const half=Math.fround(.6)/2;return {minX:p.x-half,minY:p.y,minZ:p.z-half,maxX:p.x+half,maxY:p.y+Math.fround(1.8),maxZ:p.z+half};}
 let tries=0;
-function run(){
+async function run(){
  try{
+  await loadRespawnCatalog();
   const d=world.getDimension('overworld'),n=world.getDimension('nether');
   if(!d.getBlock({x:0,y:64,z:0})||!n.getBlock({x:10,y:64,z:10}))throw Error('Chunk not ready');
   set(d,{x:0,y:64,z:0},'minecraft:stone');let b=d.getBlock({x:0,y:64,z:0}),view=javaBlockView(b);emit({kind:'case',name:'stone',nativeId:b.typeId,nativeStates:b.permutation.getAllStates(),sourceId:view.id,boxes:view.collisionBoxes(),upperFace:sourceFullUpperFace(view.collisionBoxes()),ok:sourceFullUpperFace(view.collisionBoxes())});

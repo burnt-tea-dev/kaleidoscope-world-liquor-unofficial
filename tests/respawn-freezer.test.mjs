@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import {world,Dimension,BlockPermutation,ItemStack,reset,player} from './wall-record-mock.mjs';
 import {planFreezerStorage,freezerStorageKey,readFreezerItems} from '../runtime/BP/scripts/freezer-storage.js';
 import {nativeItemKey} from '../runtime/BP/scripts/freezer-native-storage.js';
+import {loadRespawnCatalog} from '../runtime/BP/scripts/respawn-blocks.js';
 import {applyJavaRespawn,resolveJavaRespawn,setJavaRespawnContextProvider} from '../runtime/BP/scripts/respawn-adapter.js';
+await loadRespawnCatalog();
 
 function fixture({invalidPersonalSpawn=false}={}){
  reset();setJavaRespawnContextProvider(undefined);
@@ -29,11 +31,11 @@ function fixture({invalidPersonalSpawn=false}={}){
  return {dimension,block,actor,state,incoming,key,carrier,calls};
 }
 
-for(const invalidPersonalSpawn of [false,true])test(`production freezer input carrier does not block shared Respawn ${invalidPersonalSpawn?'after a proven invalid personal point':'without a personal point'}`,()=>{
+for(const invalidPersonalSpawn of [false,true])test(`production freezer input carrier does not block shared Respawn ${invalidPersonalSpawn?'after a proven invalid personal point':'without a personal point'}`,async()=>{
  const f=fixture({invalidPersonalSpawn}),before=world.getDynamicProperty(nativeItemKey(f.key));
  assert.equal(f.carrier.typeId,'kaleidoscope_world_liquor:freezer_inputs');
  assert.deepEqual(f.carrier.location,{x:512.5,y:64.5,z:512.5});
- const result=applyJavaRespawn(f.actor,world);
+ const result=await applyJavaRespawn(f.actor,world);
  assert.equal(result.status,'ready');assert.equal(result.branch,'shared-column');
  assert.deepEqual(result.position,{x:.5,y:64,z:.5});
  assert.deepEqual(f.calls.map(row=>row[0]),['teleport','effect']);
@@ -60,11 +62,11 @@ test('all exact owned empty-box definitions resolve, and every other owned entit
  assert.equal(helpers,21);assert.equal(others,1); // thrown_drink has a real .25×.25 box.
 });
 
-test('foreign and unknown same-namespace helpers remain unknown even far away or named like storage',()=>{
+test('foreign and unknown same-namespace helpers remain unknown even far away or named like storage',async()=>{
  for(const typeId of ['foreign:freezer_inputs','kaleidoscope_world_liquor:unreviewed_visual']){
   const f=fixture(),foreign={id:'unknown',typeId,location:{x:512.5,y:64.5,z:512.5},getComponent:()=>undefined};
   f.dimension.getEntities=()=>[f.actor,f.carrier,foreign];
-  const result=applyJavaRespawn(f.actor,world);
+  const result=await applyJavaRespawn(f.actor,world);
   assert.equal(result.status,'unknown');assert.equal(result.fact,'local source collidable entity facts '+typeId);
   assert.deepEqual(f.calls,[]);assert.equal(f.dimension.sounds.length,1);
  }

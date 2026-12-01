@@ -2,7 +2,7 @@
  * selection rules. This module does not invent collision shapes, spawn angle,
  * forced status or chunk availability. Unknown adapter decisions must throw.
  */
-import {UnknownRespawnFact,javaBlockView,sourceBoxesIntersect,sourceFullUpperFace} from './respawn-blocks.js';
+import {UnknownRespawnFact,javaBlockView,loadRespawnCatalog,sourceBoxesIntersect,sourceFullUpperFace} from './respawn-blocks.js';
 import {getRespawnMetadata,declareRespawnMetadata,installRespawnMetadata} from './respawn-metadata.js';
 import {isNonCollidableHelper} from './respawn-helper-entities.js';
 const directions={north:{x:0,z:-1},east:{x:1,z:0},south:{x:0,z:1},west:{x:-1,z:0}};
@@ -402,7 +402,8 @@ function adapter(player,world,provided,keepInventory){
  return {personal,shared};
 }
 /** ready / null (proven rejection inside source resolver) / unknown remain
- * distinct. An unknown earlier query never becomes a later candidate fallback.
+ * distinct. Direct callers must load the catalog before resolving.
+ * An unknown earlier query never becomes a later candidate fallback.
  */
 export function resolveJavaRespawn(player,world,provided,capturedKeepInventory){
  try{
@@ -413,9 +414,11 @@ export function resolveJavaRespawn(player,world,provided,capturedKeepInventory){
   const personal=spawn?a.personal(spawn):null;return personal??a.shared();
  }catch(error){if(error instanceof UnknownRespawnFact)return {status:'unknown',fact:error.fact,position:error.position};throw error;}
 }
-export function applyJavaRespawn(player,world,sound='kaleidoscope_world_liquor.java.respawn'){
+export async function applyJavaRespawn(player,world,sound='kaleidoscope_world_liquor.java.respawn'){
  player.dimension.playSound(sound,player.location,{volume:1,pitch:1});
  const keepInventory=world.gameRules?.keepInventory;
+ const loading=loadRespawnCatalog();
+ if(loading)await loading;
  const result=resolveJavaRespawn(player,world,undefined,keepInventory);if(result.status!=='ready')return result;
  const anchor=result.consumeAnchor,previousAnchor=anchor?.block.permutation;
  if(anchor)anchor.block.setPermutation(previousAnchor.withState('respawn_anchor_charge',anchor.charges-1));

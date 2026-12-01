@@ -31,13 +31,12 @@ function combatSound(event,p,id,options){
  // Before-event mutations are deferred, but use the original source position.
  acceptedFeedback.queue(event,accepted=>{if(accepted)dimension.playSound(id,at,options);});
 }
-function safeRespawn(p){return applyJavaRespawn(p,world,NS+'.java.respawn');}
 export function applyEffect(p,effect,duration,amplifier=0){
  const name=effect.split(':')[1];if(!Number.isFinite(duration)||duration<0||duration>1e6||!Number.isInteger(amplifier)||amplifier<0||amplifier>255)return;
  switch(name){
  case 'explosion':p.dimension.createExplosion(p.location,5+amplifier,{breaksBlocks:world.gameRules.tntExplodes!==false,causesFire:false,source:p});return;
  case 'level_boost':if(p.typeId==='minecraft:player')p.addLevels(3+amplifier*3);return;
- case 'respawn':if(p.typeId==='minecraft:player')safeRespawn(p);return;
+ case 'respawn':if(p.typeId==='minecraft:player')return applyJavaRespawn(p,world,NS+'.java.respawn');return;
  case 'crazy':for(const {type} of selectCrazyEffects(EffectTypes.getAll()).effects)try{p.addEffect(type,200,{amplifier,showParticles:false});}catch{}play(p,NS+'.java.crazy',{volume:1,pitch:1.5});return;
  }
  system.sendScriptEvent('kaleidoscope_tavern:effect_apply',JSON.stringify({entity:p.id,effect,duration,amplifier}));
@@ -99,7 +98,7 @@ export function installEffects(){
  installJavaRespawn(world,system);
  beheading=createBeheading(system,{random:()=>Math.random()});
  deathDrops=installDeathDrops(world,system,{read,killCredit,createStack:(id,amount)=>new ItemStack(id,amount),lookup:id=>ItemTypes.get(id),random:()=>Math.random()});
- system.afterEvents.scriptEventReceive.subscribe(e=>{if(e.sourceType!=='Server'||e.id!==NS+':apply_effect')return;try{const row=JSON.parse(e.message),p=world.getEntity(row.entity);if(isLivingCombatEntity(p)&&[NS+':explosion',NS+':level_boost',NS+':respawn',NS+':crazy'].includes(row.effect))applyEffect(p,row.effect,row.duration,row.amplifier);}catch(e){console.warn('[World Liquor effects] '+e);}},{namespaces:[NS]});
+ system.afterEvents.scriptEventReceive.subscribe(async e=>{if(e.sourceType!=='Server'||e.id!==NS+':apply_effect')return;try{const row=JSON.parse(e.message),p=world.getEntity(row.entity);if(isLivingCombatEntity(p)&&[NS+':explosion',NS+':level_boost',NS+':respawn',NS+':crazy'].includes(row.effect))await applyEffect(p,row.effect,row.duration,row.amplifier);}catch(e){console.warn('[World Liquor effects] '+e);}},{namespaces:[NS]});
  world.beforeEvents.entityHurt.subscribe(hurt);
  world.afterEvents.entityHurt.subscribe(e=>{killCredit.applied(e);acceptedFeedback.applied(e);});
  world.afterEvents.entityRemove.subscribe(e=>killCredit.forget(e.removedEntityId));
