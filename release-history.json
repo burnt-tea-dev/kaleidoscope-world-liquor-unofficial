@@ -1738,5 +1738,15 @@
       "sha256": "5c906a7761a3b9f57fd31d923597c9011579b8bc45eae7c0a9fcb18244d3c8a2",
       "files": 579
     }
+  },
+  "0.1.226": {
+    "BP": {
+      "sha256": "66dc20ef93c864edd1111015a6821148cfafe51c800ca13bf78f092e8cec7927",
+      "files": 353
+    },
+    "RP": {
+      "sha256": "156d0a5c65cb93d97461d5b02c8c92444108f7bdd6bf5c4d051a8fb02fcadc23",
+      "files": 579
+    }
   }
 }
