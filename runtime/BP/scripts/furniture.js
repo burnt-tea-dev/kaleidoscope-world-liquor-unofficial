@@ -26,6 +26,12 @@ const creative=p=>String(p.getGameMode()).toLowerCase()==='creative';
 const mutable=p=>!['adventure','spectator'].includes(String(p.getGameMode()).toLowerCase());
 const stool=id=>id?.startsWith(NS+':bar_stool_');
 const key=b=>NS+':storage/'+b.dimension.id.split(':')[1]+'/'+b.location.x+'_'+b.location.y+'_'+b.location.z;
+const freezerCountdowns=new Map();
+// Only the countdown changes between checkpoints; native item storage is untouched.
+function checkpointFreezer(storageKey,state){
+ world.setDynamicProperty(storageKey,JSON.stringify(state));
+ freezerCountdowns.delete(storageKey);
+}
 const center=b=>({x:b.location.x+.5,y:b.location.y+.5,z:b.location.z+.5});
 const plus=(p,v)=>({x:p.x+v.x,y:p.y+(v.y??0),z:p.z+v.z});
 // Use Tavern's facing convention: north/east/south/west map to 0/1/2/3.
@@ -35,13 +41,15 @@ const read=(b,permutation=b.permutation,validate=true)=>{
  // Old walls recover their ID from the model, independently of stale rows.
  // Once adopted, the native stack is authoritative and must validate intact.
  if(permutation.type.id===WALL_RECORD)return {record:readWallRecord(b,permutation).typeId};
- const state=JSON.parse(world.getDynamicProperty(key(b))??'null')??{type:permutation.type.id,slots:Array(b.typeId.includes('cellar_cabinet')?9:2).fill(null),input:[],fluid:null,recipe:null,remaining:0,output:0};
+ const countdown=permutation.type.id===NS+':freezer'?freezerCountdowns.get(key(b)):undefined;
+ const state=countdown??JSON.parse(world.getDynamicProperty(key(b))??'null')??{type:permutation.type.id,slots:Array(b.typeId.includes('cellar_cabinet')?9:2).fill(null),input:[],fluid:null,recipe:null,remaining:0,output:0};
  if(validate&&permutation.type.id===NS+':freezer')readFreezerItems(b,state);
  return state;
 };
 const save=(b,s)=>{
  if(b.typeId!==NS+':freezer'){world.setDynamicProperty(key(b),s?JSON.stringify(s):undefined);return;}
  const mutation=planFreezerStorage(b,s);try{mutation.apply();mutation.finish();}catch(error){mutation.rollback();throw error;}
+ freezerCountdowns.delete(key(b));
 };
 function freezerSettlement(b,s){
  let mutation;return {
@@ -165,6 +173,7 @@ function freezerRedstone(event){
   const mutation=planFreezerStorage(block,plan.state);
   try{mutation.apply();if(plan.open!==open)block.setPermutation(previous.withState(NS+':open',plan.open));mutation.finish();}
   catch(error){mutation.rollback();block.setPermutation(previous);throw error;}
+  freezerCountdowns.delete(key(block));
   // Cosmetic failure must not roll back a successfully committed craft.
   try{syncFreezerVisuals(block,plan.state,savedFreezerRecipes);if(plan.open!==open)dimension.playSound(plan.open?'block.barrel.open':'block.barrel.close',center(block));}catch(error){console.warn('[World Liquor freezer visuals] '+error);}
  }catch(error){console.warn('[World Liquor freezer redstone] '+error);}});
@@ -221,9 +230,21 @@ function wallWantsUse(p,item=hand(p)){return String(p.getGameMode()).toLowerCase
 function record(p,b,s,h){if(!wallWantsUse(p,h)||!s.record)return;const k=key(b);wallRemovalTicks.set(k,system.currentTick);try{const storage=planWallRecordStorage(b,undefined);if(transaction(p,b,undefined,{give:[[storage.item,1]],permutation:BlockPermutation.resolve('minecraft:air'),storage}))b.dimension.playSound('itemframe.remove_item',center(b));else wallRemovalTicks.delete(k);}catch(err){wallRemovalTicks.delete(k);throw err;}}
 function interact(p,b,face,point){
  if(!furniture(b.typeId)||!mutable(p)&&!(([NS+':freezer',WALL_RECORD].includes(b.typeId)||stool(b.typeId))&&String(p.getGameMode()).toLowerCase()==='adventure'))return;const stamp=p.id+'/'+key(b);if(system.currentTick-(cooldown.get(stamp)??-100)<5)return;cooldown.set(stamp,system.currentTick);
+ if(b.typeId===NS+':freezer'){
+  const storageKey=key(b),countdown=freezerCountdowns.get(storageKey);
+  if(countdown)checkpointFreezer(storageKey,countdown);
+ }
  const s=read(b),h=hand(p);if(b.typeId.endsWith(':freezer'))freezer(p,b,s,h);else if(b.typeId.endsWith(':wall_record'))record(p,b,s,h);else if(stool(b.typeId)&&stoolWantsUse(p,b,h))sit(p,b);
 }
-function tick(b){if(b.typeId.endsWith(':freezer')){const plan=advanceFreezerTick(read(b,b.permutation,false),savedFreezerRecipes);if(plan.changed)save(b,plan.state);if(plan.refresh||!plan.changed&&system.currentTick%80===0)syncFreezerVisuals(b,plan.state,savedFreezerRecipes);}else if(b.typeId.endsWith(':wall_record')||b.typeId.endsWith('_painting')){const f=b.permutation.getState(FACING)??0,attach=b.typeId.endsWith('_painting')?(b.permutation.getState(KT+':attach_face')??0):0,v=attach===1?{x:0,y:-1,z:0}:attach===2?{x:0,y:1,z:0}:vectors[(f+2)%4],support=safeBlock(b.dimension,plus(b.location,v));if(support?.isAir){if(b.typeId===WALL_RECORD){breakFeedback.transaction(b,()=>removeWallRecord(b));return;}removeUnsupported(b,b.typeId);}}}
+function tick(b){
+ if(b.typeId===NS+':freezer'){
+  const plan=advanceFreezerTick(read(b,b.permutation,false),savedFreezerRecipes);
+  if(plan.changed){
+   if(plan.state.remaining===0)save(b,plan.state);
+   else freezerCountdowns.set(key(b),plan.state);
+  }
+  if(plan.refresh||!plan.changed&&system.currentTick%80===0)syncFreezerVisuals(b,plan.state,savedFreezerRecipes);
+ }else if(b.typeId.endsWith(':wall_record')||b.typeId.endsWith('_painting')){const f=b.permutation.getState(FACING)??0,attach=b.typeId.endsWith('_painting')?(b.permutation.getState(KT+':attach_face')??0):0,v=attach===1?{x:0,y:-1,z:0}:attach===2?{x:0,y:1,z:0}:vectors[(f+2)%4],support=safeBlock(b.dimension,plus(b.location,v));if(support?.isAir){if(b.typeId===WALL_RECORD){breakFeedback.transaction(b,()=>removeWallRecord(b));return;}removeUnsupported(b,b.typeId);}}}
 function drops(b,oldType,p){
  if(oldType===NS+':freezer'){
   const mutation=planFreezerStorage(b,undefined),spawned=[];
@@ -234,6 +255,7 @@ function drops(b,oldType,p){
    if((!p||!creative(p))&&world.gameRules.doTileDrops!==false){const e=b.dimension.spawnItem(new ItemStack(oldType),center(b));if(!e)throw Error('FREEZER_BLOCK_DROP_FAILED');spawned.push(e);}
    mutation.apply();mutation.finish();
   }catch(error){for(const e of spawned)e.remove();mutation.rollback();throw error;}
+  freezerCountdowns.delete(key(b));
  }else{const s=read(b);save(b,undefined);if((!p||!creative(p))&&world.gameRules.doTileDrops!==false){const out=[[oldType.endsWith(':wall_record')?s.record:oldType,1],...(s.slots??[]).filter(Boolean).map(id=>[id,1]),...(s.input??[]).map(id=>[id,1])];for(const [id,n] of out)if(id)b.dimension.spawnItem(new ItemStack(id,n),center(b));}}
  for(const e of b.dimension.getEntities({families:['kwl_visual'],location:center(b),maxDistance:2}))if(e.getDynamicProperty(NS+':anchor')===key(b))e.remove();
 }
@@ -247,6 +269,11 @@ export function registerFurniture(e){e.blockComponentRegistry.registerCustomComp
 export function installFurniture(){
  installRecordCleanup();
  installFreezerStoragePinning();
+ system.runInterval(()=>{
+  for(const [storageKey,state] of freezerCountdowns){
+   try{checkpointFreezer(storageKey,state);}catch(error){console.warn('[World Liquor freezer checkpoint] '+error);}
+  }
+ },20);
  // Missing/old host: preserve legacy contents rather than falling back to a
  // second storage engine or allowing a native break to destroy saved contents.
  const unavailable=player=>system.run(()=>{try{player.sendMessage('§e[World Liquor] 需要配套的酒館共用底層版本；酒櫃內容已保留。');}catch{}});

@@ -17,9 +17,11 @@ export function queueFrostedIce(dimension,p){installed?.place(dimension,p);}
 export function flushFrostedIce(){installed?.flush();}
 
 export class FrostAgingScheduler {
- constructor(world,{random=Math.random}={}){
+ constructor(world,{random=Math.random,onMelt}={}){
   this.world=world;this.random=random;this.rows=new Map();this.shards=new Map();this.watched=new Map();this.dirty=new Set();
+  this.onMelt=onMelt;
   this.clock=world.getDynamicProperty(CLOCK)??0;
+  this.savedClock=this.clock;
   this.order=world.getDynamicProperty(ORDER)??0;
   if(!Number.isSafeInteger(this.order)||this.order<0)throw Error('Invalid frost order');
   if(!Number.isSafeInteger(this.clock)||this.clock<0)throw Error('Invalid frost clock');
@@ -59,6 +61,7 @@ export class FrostAgingScheduler {
  }
  melt(row,block){
   block.setType(row.dimension==='minecraft:nether'?'minecraft:air':'minecraft:water');
+  this.onMelt?.();
   this.forget(row);this.watched.delete(key(row.dimension,row.p));
   // Java setBlockAndUpdate notifies neighbors with the OLD frosted-ice type.
   this.notify(row);
@@ -89,14 +92,14 @@ export class FrostAgingScheduler {
  }
  tick(){
   if(!this.rows.size&&!this.watched.size)return;
-  this.clock++;this.world.setDynamicProperty(CLOCK,this.clock);
+  this.clock++;
   // Only confirmed-unloaded, already-paused rows can skip this frame. Keep
   // active block reads: random ticks and commands can replace ice before due.
   // The cache expires each tick so reloading never adds a polling delay.
   const chunks=new Map(),frame=[];
   for(const row of this.rows.values()){
    if(row.due===null){
-    const chunk=JSON.stringify([row.dimension,Math.floor(row.p.x/16),Math.floor(row.p.z/16)]);
+    const chunk=`${row.dimension}/${Math.floor(row.p.x/16)},${Math.floor(row.p.z/16)}`;
     if(!chunks.has(chunk)){
      let state={};
      try{const d=this.world.getDimension(row.dimension);state={height:d.heightRange,loaded:d.isChunkLoaded?.(row.p)};}catch{/* Unknown availability retains the original per-row read. */}
@@ -127,6 +130,10 @@ export class FrostAgingScheduler {
   this.flush();
  }
  flush(){
+  if(this.clock!==this.savedClock&&(this.dirty.size||this.clock-this.savedClock>=100)){
+   this.world.setDynamicProperty(CLOCK,this.clock);
+   this.savedClock=this.clock;
+  }
   if(this.dirty.size)this.world.setDynamicProperty(ORDER,this.order);
   for(const name of this.dirty){
    const rows=[];

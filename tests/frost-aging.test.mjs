@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FROST,FrostAgingScheduler,frostDelay,setFrostAgingScheduler} from '../runtime/BP/scripts/frost-aging.js';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {FROST,FrostAgingScheduler,frostDelay,queueFrostedIce,setFrostAgingScheduler} from '../runtime/BP/scripts/frost-aging.js';
 import {freezeWater} from '../runtime/BP/scripts/frost-water.js';
 const loc=(x=0,y=80,z=0)=>({x,y,z});
 function fixture(){
@@ -25,8 +27,64 @@ test('original first queue wins, then three ages and melt at real source delays'
  for(let i=0;i<20;i++)s.tick();assert.equal(f.block(loc()).typeId,'minecraft:water');assert.equal(s.rows.size,0);
  assert.equal(f.properties.size,2);
 });
-test('darkness reschedules without a guessed lifetime; restart and /time independent clock',()=>{
- const f=fixture();f.ice(loc(),0,4);let s=new FrostAgingScheduler(f.world,{random:()=>0});s.place(f.dimension,loc());s.flush();for(let i=0;i<35;i++)s.tick();s=new FrostAgingScheduler(f.world,{random:()=>0});for(let i=0;i<165;i++)s.tick();assert.equal(f.block(loc()).permutation.getState('age'),0);assert.equal(s.rows.size,1);assert.equal(s.clock,200);
+test('production Frost Walker scans once after ice melts while the player stands still',()=>{
+ const f=fixture(),ice=loc(1),getBlock=f.dimension.getBlock;
+ f.ice(ice,3);
+ f.dimension.getBlock=p=>{
+  const block=getBlock(p);
+  if(block.typeId==='minecraft:air')return {...block,isAir:true};
+  if(block.typeId==='minecraft:water')return {...block,permutation:{getState:()=>0}};
+  return block;
+ };
+ const actor={id:'stationary',typeId:'minecraft:player',location:{x:.5,y:81,z:.5},dimension:f.dimension,isOnGround:true};
+ const scans=[],signal={subscribe(){}};
+ const afterEvents=new Proxy({}, {get:()=>signal});
+ const system={currentTick:0,afterEvents,runInterval(){}};
+ const source=fs.readFileSync(new URL('../runtime/BP/scripts/effects.js',import.meta.url),'utf8')
+  .replace(/^import .*;\n/gm,'').replaceAll('export ','');
+ const context=vm.createContext({
+  world:{...f.world,beforeEvents:{entityHurt:signal},afterEvents},system,
+  FrostAgingScheduler:class extends FrostAgingScheduler {
+   constructor(world,options){super(world,{...options,random:()=>0});}
+  },
+  setFrostAgingScheduler,JavaKillCredit:class{prune(){}},AcceptedHurtFeedback:class{},CriticalFeedback:class{},
+  installJavaRespawn(){},createBeheading(){},installDeathDrops(){},
+  getTavernEffectEntities:()=>[actor],readTavernEffects:()=>({frost_walker:{amplifier:0}}),
+  freezeWater(player,amplifier){scans.push(system.currentTick);return freezeWater(player,amplifier);}
+ });
+ vm.runInContext(source,context);
+ vm.runInContext('installEffects()',context);
+ const tick=vm.runInContext('tick',context);
+ try{
+  queueFrostedIce(f.dimension,ice);
+  for(let i=1;i<=60;i++){system.currentTick=i;tick();}
+  assert.equal(f.block(ice).typeId,'minecraft:water');
+  assert.deepEqual(scans,[1]);
+  system.currentTick=61;tick();
+  assert.equal(f.block(ice).typeId,FROST);
+  system.currentTick=62;tick();
+  assert.deepEqual(scans,[1,61]);
+ }finally{setFrostAgingScheduler(undefined);}
+});
+test('darkness reschedules and only queue changes or the heartbeat checkpoint the clock',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});
+ f.ice(loc(),0,4);s.place(f.dimension,loc());s.flush();
+ for(let i=0;i<59;i++)s.tick();
+ assert.equal(f.writes.filter(key=>key==='kwl:frost_clock').length,0);
+ s.tick();
+ assert.equal(f.properties.get('kwl:frost_clock'),60);
+ for(let i=0;i<19;i++)s.tick();
+ const restored=new FrostAgingScheduler(f.world,{random:()=>0});
+ assert.equal(restored.clock,60);
+ assert.equal(f.block(loc()).permutation.getState('age'),0);
+ assert.equal(restored.rows.size,1);
+
+ const paused=fixture(),scheduler=new FrostAgingScheduler(paused.world,{random:()=>0});
+ paused.ice(loc());scheduler.place(paused.dimension,loc());scheduler.flush();paused.setLoaded(false);
+ for(let i=0;i<100;i++)scheduler.tick();
+ assert.equal(paused.properties.get('kwl:frost_clock'),1);
+ scheduler.tick();
+ assert.equal(paused.properties.get('kwl:frost_clock'),101);
 });
 test('unloaded work preserves remaining delay rather than aging or being forgotten',()=>{
  const f=fixture();f.ice(loc());let s=new FrostAgingScheduler(f.world,{random:()=>0});s.place(f.dimension,loc());s.flush();for(let i=0;i<30;i++)s.tick();f.setLoaded(false);for(let i=0;i<200;i++)s.tick();s=new FrostAgingScheduler(f.world,{random:()=>0});f.setLoaded(true);s.tick();for(let i=0;i<29;i++)s.tick();assert.equal(f.block(loc()).permutation.getState('age'),0);s.tick();assert.equal(f.block(loc()).permutation.getState('age'),1);

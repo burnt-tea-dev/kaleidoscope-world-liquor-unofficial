@@ -2,6 +2,7 @@ import './main.js';
 import {world,system,BlockPermutation,GameMode} from '@minecraft/server';
 import * as gt from '@minecraft/server-gametest';
 import {applyEffect} from './effects.js';
+import {loadRespawnCatalog} from './respawn-blocks.js';
 import {resolveJavaRespawn,setJavaRespawnContextProvider} from './respawn-adapter.js';
 
 const wait=n=>new Promise(resolve=>system.runTimeout(resolve,n)),KEY='respawn_player_qa:state';
@@ -81,10 +82,11 @@ async function run(){
    await actor(row.source,row.start,async player=>{
     // actor cleanup clears this public QA context after the real effect call.
     setJavaRespawnContextProvider(()=>({personalSpawn:()=>({...row.point,dimension:nether}),metadata:()=>({forced:false})}));
+    await loadRespawnCatalog();
     const plan=resolveJavaRespawn(player,world);check(row.kind+' resolves a supported anchor',plan.status==='ready'&&plan.branch==='anchor');
     player.applyImpulse({x:.12,y:.1,z:.04});await wait(1);const before=state(player);
     console.warn('RESPAWN_PLAYER_QA_BEFORE '+JSON.stringify({kind:row.kind,before,plan:{position:plan.position,yaw:plan.yaw,pitch:plan.pitch},anchorCharges:nether.getBlock(row.point).permutation.getState('respawn_anchor_charge')}));
-    applyEffect(player,'kaleidoscope_world_liquor:respawn',1,0);
+    await applyEffect(player,'kaleidoscope_world_liquor:respawn',1,0);
     const after=state(player),following=[];for(let i=0;i<2;i++){await wait(1);following.push(state(player));}
     console.warn('RESPAWN_PLAYER_QA_AFTER '+JSON.stringify({kind:row.kind,after,following,anchorCharges:nether.getBlock(row.point).permutation.getState('respawn_anchor_charge')}));
     check(row.kind+' uses the real production effect and native destination',after.dimension===nether.id&&['x','y','z'].every(axis=>Math.abs(after.position[axis]-plan.position[axis])<.00002));

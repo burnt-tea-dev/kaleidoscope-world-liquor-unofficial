@@ -58,15 +58,15 @@ test('production callback applies source conditions and the 0.6-volume elbow sou
  actor.isClimbing=false;event.damage=4;vm.runInContext('hurt(event)',ctx);assert.equal(event.damage,4);
  actor.isClimbing=true;event.damage=4;event.damageSource.damagingProjectile={};vm.runInContext('hurt(event)',ctx);assert.equal(event.damage,4);
 });
-test('respawn emits its source sound once before searching, including an unavailable destination',()=>{
+test('respawn emits its source sound once before searching, including an unavailable destination',async()=>{
  const source=fs.readFileSync(new URL('../runtime/BP/scripts/effects.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export const','const').replaceAll('export function','function');
  const calls=[];let available=false;
  const dimension={id:'minecraft:nether',playSound:(id,at)=>calls.push(['sound',id,{...at}]),getBlock:at=>{calls.push(['search']);if(!available)return undefined;const anchor=at.x===1&&at.y===10&&at.z===3;return {typeId:anchor?'minecraft:respawn_anchor':at.y<10?'minecraft:stone':'minecraft:air',location:{...at},isWaterlogged:false,permutation:{getAllStates:()=>anchor?{respawn_anchor_charge:2}:{}}};}};
  const actor={id:'respawn API fixture',typeId:'minecraft:player',location:{x:30,y:40,z:50},dimension,getSpawnPoint:()=>({x:1,y:10,z:3,dimension}),teleport:at=>{calls.push(['teleport']);actor.location={...at};},addEffect:(...args)=>calls.push(['effect',...args])};
  const ctx=vm.createContext({...frostEffectFixture,applyJavaRespawn,AcceptedHurtFeedback,CriticalFeedback:class{queue(){} applied(){}},MolangVariableMap:class{},JavaKillCredit,damageCreditMutation,isLivingCombatEntity,...rules,readTavernEffects:()=>({}),world:{gameRules:{keepInventory:true}},system:{},EffectTypes:{},ItemStack:class{}});vm.runInContext(source,ctx);ctx.actor=actor;
- vm.runInContext("applyEffect(actor,'kaleidoscope_world_liquor:respawn',1)",ctx);
+ await vm.runInContext("applyEffect(actor,'kaleidoscope_world_liquor:respawn',1)",ctx);
  assert.equal(calls[0][0],'sound');assert.equal(calls.filter(c=>c[0]==='sound').length,1);assert.equal(calls.some(c=>c[0]==='teleport'),false);
- calls.length=0;available=true;vm.runInContext("applyEffect(actor,'kaleidoscope_world_liquor:respawn',1)",ctx);
+ calls.length=0;available=true;await vm.runInContext("applyEffect(actor,'kaleidoscope_world_liquor:respawn',1)",ctx);
  const sounds=calls.filter(c=>c[0]==='sound');assert.equal(sounds.length,2);assert.deepEqual(sounds[0][2],{x:30,y:40,z:50});assert.deepEqual(sounds[1][2],{x:1.5,y:10,z:2.5});assert.deepEqual(calls.find(c=>c[0]==='effect'),['effect','hunger',300,{amplifier:0}]);
 });
 test('actual fall callback follows Player-only reverse gravity and LivingEntity multi-jump sources',()=>{

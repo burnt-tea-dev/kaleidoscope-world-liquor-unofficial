@@ -103,6 +103,9 @@ def main():
  from current_author_art import check as check_current_art, planned
  check_current_art()
  current_resources={path.relative_to(ROOT).as_posix() for path in planned()}
+ from collision_shapes import check_shapes
+ current_resources.update(path.relative_to(ROOT).as_posix() for path in check_shapes()
+                          if path.name.startswith('bar_stool_'))
  from thrown_drink_visual import check as check_thrown_drink
  current_resources.update(check_thrown_drink(ROOT,TAV))
  from freezer_ingredient_art import shared_geometry_sources

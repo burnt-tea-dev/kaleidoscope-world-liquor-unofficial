@@ -35,9 +35,12 @@ def rotated(bounds, angle):
 
 def check_shapes(root=ROOT, witness=None):
     witness = witness or json.loads(WITNESS.read_text())
-    count = 0
+    blocks = Path(root) / 'runtime/BP/blocks'
+    checked = set()
+    stools = set()
     for name in witness['changed_blocks']:
-        block = json.loads((Path(root) / 'runtime/BP/blocks' / name).read_text())['minecraft:block']
+        path = blocks / name
+        block = json.loads(path.read_text())['minecraft:block']
         components = block['components']
         if name == 'freezer.json':
             expected = witness['author_shapes']['freezer_north']
@@ -65,13 +68,31 @@ def check_shapes(root=ROOT, witness=None):
                 assert all(math.isclose(actual, original, rel_tol=0, abs_tol=1e-12)
                            for actual, original in zip(box_bounds(components[field]), expected))
         else:
+            assert name.startswith('bar_stool_'), name
             actual = components['minecraft:collision_box']
             assert isinstance(actual, list) and len(actual) == 3
             assert [box_bounds(box) for box in actual] == witness['author_shapes']['chair_union']
             assert box_bounds(components['minecraft:selection_box']) == [2, 0, 2, 14, 15, 14]
-        count += 1
-    assert count == 34 and len(set(witness['changed_blocks'])) == 34
-    return count
+            description = block['description']
+            assert description['identifier'] == 'kaleidoscope_world_liquor:' + path.stem, name
+            assert description['states']['kaleidoscope_tavern:facing'] == [0, 1, 2, 3], name
+            assert 'kaleidoscope_world_liquor:furniture' in components, name
+            assert 'minecraft:tick' not in components, name
+            rotations = {}
+            for permutation in block['permutations']:
+                overrides = permutation['components']
+                assert not {'minecraft:tick', 'minecraft:collision_box', 'minecraft:selection_box'} & overrides.keys(), name
+                rotations[permutation['condition']] = overrides['minecraft:transformation']['rotation']
+            assert len(rotations) == len(block['permutations']) == 3, name
+            assert rotations == {
+                f"q.block_state('kaleidoscope_tavern:facing') == {facing}": [0, yaw, 0]
+                for facing, yaw in enumerate((-90, 180, 90), start=1)
+            }, name
+            stools.add(path)
+        checked.add(path)
+    assert len(witness['changed_blocks']) == len(checked) == 34
+    assert len(stools) == 16 and stools == set(blocks.glob('bar_stool_*.json'))
+    return checked
 
 
 def bytecode_boxes(text):
@@ -113,10 +134,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--author-archive', type=Path)
     args = parser.parse_args()
-    count = check_shapes()
+    checked = check_shapes()
     if args.author_archive:
         check_author_archive(args.author_archive)
-    print(json.dumps({'sourceBackedBlockShapes': count, 'authorArchiveChecked': args.author_archive is not None,
+    print(json.dumps({'sourceBackedBlockShapes': len(checked), 'authorArchiveChecked': args.author_archive is not None,
                       'chairSelection': 'single union AABB', 'client': False}))
 
 

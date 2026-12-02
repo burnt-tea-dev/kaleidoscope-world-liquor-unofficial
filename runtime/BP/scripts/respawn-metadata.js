@@ -195,23 +195,23 @@ export function installRespawnMetadata(world, system) {
       try { if (!observation.events.some(row => row.cancel)) confirm(event.player, capture); } catch {}
     });
   });
-  // A queued observation belongs to this player lifecycle. Confirmed metadata
-  // remains persistent while its point matches, as Java retains respawn data.
-  const spawn = world.afterEvents?.playerSpawn?.subscribe(event => pending.delete(event.player.id));
-  const leave = world.afterEvents?.playerLeave?.subscribe(event => pending.delete(event.playerId));
-  // Invalidate an observed transition away from an owned point, so coming back
-  // later cannot resurrect its yaw. Unobservable same-point external writes
-  // require the explicit declaration contract above.
-  const interval = system.runInterval(() => {
-    for (const player of world.getAllPlayers()) {
-      const metadata = stored(player);
-      if (!metadata) continue;
-      const current = nativePoint(player);
-      if (current.known && !equal(metadata.point, current.value)) {
-        try { player.setDynamicProperty(KEY, undefined); } catch {}
-      }
+  // Invalidate observed changes so an old point cannot recover stale yaw.
+  function revalidate(player){
+    const metadata = stored(player);
+    if (!metadata) return;
+    const current = nativePoint(player);
+    if (current.known && !equal(metadata.point, current.value)) {
+      try { player.setDynamicProperty(KEY, undefined); } catch {}
     }
-  }, 1);
+  }
+  const spawn = world.afterEvents?.playerSpawn?.subscribe(({player}) => {
+    pending.delete(player.id);
+    revalidate(player);
+  });
+  const leave = world.afterEvents?.playerLeave?.subscribe(event => pending.delete(event.playerId));
+  const interval = system.runInterval(() => {
+    for (const player of world.getAllPlayers()) revalidate(player);
+  }, 20);
   const handle = {before, interval, spawn, leave};
   installed.set(world, handle);
   return handle;

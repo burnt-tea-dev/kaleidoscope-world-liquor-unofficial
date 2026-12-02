@@ -38,12 +38,19 @@ test('flowing/falling water, missing source state, nonwater and covered source w
 test('an unavailable native block does not suppress reachable source water',()=>{
  const f=surface({overrides:new Map([['-3,80,0',new Error('unloaded chunk')]])});assert.equal(freezeWater(f.entity,0),28);
 });
-test('production player tick executes frost every tick and stops immediately on effect expiry',()=>{
+test('production frost scans on grounded block entry and stops on effect expiry',()=>{
  const source=fs.readFileSync(new URL('../runtime/BP/scripts/effects.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export const','const').replaceAll('export function','function');
- const actor={id:'source tick API snapshot',typeId:'minecraft:player',getVelocity:()=>({x:0,y:0,z:0})},state={frost_walker:{amplifier:5}},calls=[];
+ const actor={id:'source tick API snapshot',typeId:'minecraft:player',location:{x:.1,y:81,z:.5},dimension:{id:'minecraft:overworld'},isOnGround:true,getVelocity:()=>({x:0,y:0,z:0})},state={frost_walker:{amplifier:5}},calls=[];
  const ctx=vm.createContext({getTavernEffectEntities:()=>[actor],AcceptedHurtFeedback:class{},CriticalFeedback:class{},JavaKillCredit:class{prune(){}},MolangVariableMap:class{},world:{getAllPlayers(){throw Error('inactive player enumeration');}},system:{currentTick:1},readTavernEffects:()=>state,freezeWater:(entity,amp)=>calls.push({entity,amp,tick:ctx.system.currentTick})});
  vm.runInContext(source,ctx);
- for(let tick=1;tick<=6;tick++){ctx.system.currentTick=tick;vm.runInContext('tick()',ctx);}
- assert.deepEqual(calls.map(row=>row.tick),[1,2,3,4,5,6]);assert.ok(calls.every(row=>row.entity===actor&&row.amp===5));
- delete state.frost_walker;ctx.system.currentTick=7;vm.runInContext('tick()',ctx);assert.equal(calls.length,6);
+ const tick=n=>{ctx.system.currentTick=n;vm.runInContext('tick()',ctx);};
+ tick(1);actor.location.x=.9;tick(2);
+ actor.location.x=1.1;actor.isOnGround=false;tick(3);
+ actor.isOnGround=true;tick(4);tick(5);
+ actor.dimension={id:'minecraft:nether'};tick(6);
+ delete state.frost_walker;tick(7);
+ assert.deepEqual(calls.map(row=>row.tick),[1,4,6]);
+ state.frost_walker={amplifier:5};tick(8);
+ assert.deepEqual(calls.map(row=>row.tick),[1,4,6,8]);
+ assert.ok(calls.every(row=>row.entity===actor&&row.amp===5));
 });
