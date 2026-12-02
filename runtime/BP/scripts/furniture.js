@@ -259,13 +259,21 @@ function drops(b,oldType,p){
  }else{const s=read(b);save(b,undefined);if((!p||!creative(p))&&world.gameRules.doTileDrops!==false){const out=[[oldType.endsWith(':wall_record')?s.record:oldType,1],...(s.slots??[]).filter(Boolean).map(id=>[id,1]),...(s.input??[]).map(id=>[id,1])];for(const [id,n] of out)if(id)b.dimension.spawnItem(new ItemStack(id,n),center(b));}}
  for(const e of b.dimension.getEntities({families:['kwl_visual'],location:center(b),maxDistance:2}))if(e.getDynamicProperty(NS+':anchor')===key(b))e.remove();
 }
-export function registerFurniture(e){e.blockComponentRegistry.registerCustomComponent(NS+':freezer_redstone',{onRedstoneUpdate:freezerRedstone});e.blockComponentRegistry.registerCustomComponent(NS+':furniture',{
- beforeOnPlayerPlace:e=>{let perm=e.permutationToPlace;if(perm.type.id===NS+':freezer')perm=perm.withState(FACING,['north','east','south','west'].indexOf(perm.getState('minecraft:cardinal_direction')));else if(e.player)perm=perm.withState(FACING,rotation(e.player));e.permutationToPlace=perm;},
- onPlace:e=>{invalidateUses(e.block);pendingBreaks.delete(breakKey(e.block,e.block.typeId));if(isManagedCabinet(e.block.typeId)){forwardFurnitureTick(system,e.block);return;}if(e.block.typeId===WALL_RECORD){wallRemovalTicks.delete(key(e.block));return;}if(e.block.typeId===NS+':freezer'&&(read(e.block).input??[]).length)return;save(e.block,undefined);},
- onPlayerInteract:e=>{try{if(isManagedCabinet(e.block.typeId)){forwardNativeUse(e);return;}interact(e.player,e.block,e.face,e.faceLocation);}catch(err){console.warn('[World Liquor] '+err);}},
- onTick:e=>{try{if(isManagedCabinet(e.block.typeId)){forwardFurnitureTick(system,e.block);return;}tick(e.block);}catch(err){tickWarning(e.block,err);}},
- onBreak:e=>{try{invalidateUses(e.block);if(consumeBreak(e.block,e.brokenBlockPermutation.type.id))return;if(e.brokenBlockPermutation.type.id===WALL_RECORD){removeWallRecord(e.block,{permutation:e.brokenBlockPermutation,player:e.entitySource?.typeId==='minecraft:player'?e.entitySource:undefined,native:true});return;}if(isManagedCabinet(e.brokenBlockPermutation.type.id))return;drops(e.block,e.brokenBlockPermutation.type.id,e.entitySource?.typeId==='minecraft:player'?e.entitySource:undefined);}catch(err){console.warn('[World Liquor] '+err);}}
- });}
+export function registerFurniture(e){
+ const registry=e.blockComponentRegistry;
+ registry.registerCustomComponent(NS+':freezer_redstone',{onRedstoneUpdate:freezerRedstone});
+ const furnitureEvents={
+  beforeOnPlayerPlace:e=>{let perm=e.permutationToPlace;if(perm.type.id===NS+':freezer')perm=perm.withState(FACING,['north','east','south','west'].indexOf(perm.getState('minecraft:cardinal_direction')));else if(e.player)perm=perm.withState(FACING,rotation(e.player));e.permutationToPlace=perm;},
+  onPlace:e=>{invalidateUses(e.block);pendingBreaks.delete(breakKey(e.block,e.block.typeId));if(isManagedCabinet(e.block.typeId)){forwardFurnitureTick(system,e.block);return;}if(e.block.typeId===WALL_RECORD){wallRemovalTicks.delete(key(e.block));return;}if(e.block.typeId===NS+':freezer'&&(read(e.block).input??[]).length)return;save(e.block,undefined);},
+  onPlayerInteract:e=>{try{if(isManagedCabinet(e.block.typeId)){forwardNativeUse(e);return;}interact(e.player,e.block,e.face,e.faceLocation);}catch(err){console.warn('[World Liquor] '+err);}},
+  onBreak:e=>{try{invalidateUses(e.block);if(consumeBreak(e.block,e.brokenBlockPermutation.type.id))return;if(e.brokenBlockPermutation.type.id===WALL_RECORD){removeWallRecord(e.block,{permutation:e.brokenBlockPermutation,player:e.entitySource?.typeId==='minecraft:player'?e.entitySource:undefined,native:true});return;}if(isManagedCabinet(e.brokenBlockPermutation.type.id))return;drops(e.block,e.brokenBlockPermutation.type.id,e.entitySource?.typeId==='minecraft:player'?e.entitySource:undefined);}catch(err){console.warn('[World Liquor] '+err);}}
+ };
+ registry.registerCustomComponent(NS+':bar_stool',furnitureEvents);
+ registry.registerCustomComponent(NS+':furniture',{
+  ...furnitureEvents,
+  onTick:e=>{try{if(isManagedCabinet(e.block.typeId)){forwardFurnitureTick(system,e.block);return;}tick(e.block);}catch(err){tickWarning(e.block,err);}},
+ });
+}
 export function installFurniture(){
  installRecordCleanup();
  installFreezerStoragePinning();

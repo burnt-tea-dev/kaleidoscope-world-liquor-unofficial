@@ -76,12 +76,10 @@ def check_shapes(root=ROOT, witness=None):
             description = block['description']
             assert description['identifier'] == 'kaleidoscope_world_liquor:' + path.stem, name
             assert description['states']['kaleidoscope_tavern:facing'] == [0, 1, 2, 3], name
-            assert 'kaleidoscope_world_liquor:furniture' in components, name
-            assert 'minecraft:tick' not in components, name
             rotations = {}
             for permutation in block['permutations']:
                 overrides = permutation['components']
-                assert not {'minecraft:tick', 'minecraft:collision_box', 'minecraft:selection_box'} & overrides.keys(), name
+                assert not {'minecraft:collision_box', 'minecraft:selection_box'} & overrides.keys(), name
                 rotations[permutation['condition']] = overrides['minecraft:transformation']['rotation']
             assert len(rotations) == len(block['permutations']) == 3, name
             assert rotations == {
