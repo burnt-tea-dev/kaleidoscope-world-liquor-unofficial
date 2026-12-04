@@ -1,3 +1,7 @@
+## 0.1.229 — 2026-12-03
+
+Fix startup warnings for all 16 bar stool colors. Bar stools use placement, interaction and break events, and keep native dismounting. Pair with Tavern 0.6.231 and Grilling 2.8.280.
+
 ## 0.1.228 — 2026-12-02
 
 Combine the reviewed main fixes with lazy loading for respawn collision data, fewer freezer and Frost save writes, Java Frost refreezing, and removal of idle bar stool ticks. Retain the paused-chunk Frost checks, drink sprites and original audio, Java alcohol tags, furniture and wall-record interactions, complete record stacks, used-hand freezer containers, and dropped-item motion. Pair with Tavern 0.6.231 and Grilling 2.8.280.

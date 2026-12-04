@@ -93,7 +93,7 @@
       "minecraft:movable": {
         "movement_type": "immovable"
       },
-      "kaleidoscope_world_liquor:furniture": {},
+      "kaleidoscope_world_liquor:bar_stool": {},
       "minecraft:connection_rule": {
         "accepts_connections_from": "none"
       },

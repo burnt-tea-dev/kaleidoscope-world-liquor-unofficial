@@ -120,10 +120,10 @@ def block(identifier,mi,kind,states=None,perms=None):
  if kind in ('bottle','cocktail') or 'cabinet' in identifier:c['kaleidoscope_tavern:natural_break']={'drop':identifier,**({'storage':True} if 'cabinet' in identifier else {})}
  if kind=='bottle':c[KT+':bottle_display']={}
  elif kind=='cocktail':c[KT+':cocktail_cup']={};c['minecraft:tick']={'interval_range':[20,20],'looping':True}
+ elif identifier.startswith(NS+':bar_stool_'):c[NS+':bar_stool']={}
  else:
   c[NS+':furniture']={}
-  if not identifier.startswith(NS+':bar_stool_'):
-   c['minecraft:tick']={'interval_range':[80,80],'looping':True}
+  c['minecraft:tick']={'interval_range':[80,80],'looping':True}
  d={'format_version':'1.26.50','minecraft:block':{'description':{'identifier':identifier,'menu_category':{'category':'none'},'states':states or {KT+':facing':[0,1,2,3]}},'components':c,'permutations':perms or []}}
  for facing in range(1,4):d['minecraft:block']['permutations'].append({'condition':f"q.block_state('{KT}:facing') == {facing}",'components':{'minecraft:transformation':{'rotation':[0,[-0,-90,180,90][facing],0]}}})
  
