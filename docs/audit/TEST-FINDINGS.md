@@ -34,7 +34,7 @@ Source: `tests/accepted-hurt-native-trace.test.mjs` lines 7–30.
 
 ## development与当前runtime区分
 
-Source: `tests/elbow-native-evidence.test.mjs` lines 4–13.
+Source: `tests/elbow-native-evidence.test.mjs` lines 4–13. (test removed 2026-12-15; see TEST-AUDIT.md.)
 
 imports development/elbow/source.js，并断言data.production_adapter_installed=false；有效反例，不是玩家肘击已修。
 
