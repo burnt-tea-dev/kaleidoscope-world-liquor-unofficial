@@ -6,6 +6,7 @@ Owner-approved cleanup after the 2026-12-15 mutation audit. Rows below keep thei
 
 - Removed `tools/test_workflow_contracts.py`: it asserted the workflow YAML shape and only ever failed when the expected set was edited (runs 41614074315, 43216265903). The PyYAML install step it needed is removed too.
 - Removed `tests/elbow-native-evidence.test.mjs`: it only re-asserted the recorded `elbow-knockback-capabilities.json` and exercised unshipped `development/elbow/source.js`, which runtime does not import. The evidence JSON is kept.
+- Merged `tests/elbow-source.test.mjs`, `tests/elbow-velocity-control.test.mjs` and `tests/player-charge-source.test.mjs` into `tests/elbow-development.test.mjs` (all nine cases kept). It tests unshipped `development/elbow/*`, so it left the PR test line and runs only on workflow_dispatch or locally; move it back once elbow is wired into runtime.
 
 ## Audio domain update — 2026-10-27
 
