@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {FROST,FrostAgingScheduler,frostDelay,queueFrostedIce,setFrostAgingScheduler} from '../runtime/BP/scripts/frost-aging.js';
+import {FROST,FrostAgingScheduler,frostBlock,frostDelay,queueFrostedIce,setFrostAgingScheduler} from '../runtime/BP/scripts/frost-aging.js';
 import {freezeWater} from '../runtime/BP/scripts/frost-water.js';
 const loc=(x=0,y=80,z=0)=>({x,y,z});
 function fixture(){
@@ -121,4 +121,89 @@ test('source air above the native height boundary permits valid top-level water 
  for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)f.cells.set(`${x},319,${z}`,{typeId:'minecraft:water',age:0,light:15});
  f.dimension.getBlock=p=>{assert.ok(p.y<320);const b=original(p);return {get typeId(){return b.typeId;},get isAir(){return b.typeId==='minecraft:air';},permutation:{getState:()=>0},setType:v=>b.setType(v)};};setFrostAgingScheduler(s);
  try{assert.equal(freezeWater({dimension:f.dimension,isOnGround:true,location:{x:.5,y:320,z:.5}},0),29);}finally{setFrostAgingScheduler(undefined);}
+});
+
+// Java 1.21.1 FrostedIceBlock behaviour (data/java-frost-aging-source.json):
+// age when (nextInt(3)==0 || fewerNeighboursThan(4)) && brightness > 11-age-lightBlock(1);
+// neighborChanged melts when fewerNeighboursThan(2); Direction order DOWN,UP,NORTH,SOUTH,WEST,EAST.
+const sequence=(...values)=>{const queue=[...values];return ()=>queue.length?queue.shift():0;};
+const ageAfterFirstDue=(f,s)=>{for(let i=0;i<60;i++)s.tick();return f.block(loc()).permutation.getState('age');};
+test('neighbour lookup follows the source direction order and real offsets',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world);const p={x:4,y:70,z:-9};
+ const all=[{x:4,y:69,z:-9},{x:4,y:71,z:-9},{x:4,y:70,z:-10},{x:4,y:70,z:-8},{x:3,y:70,z:-9},{x:5,y:70,z:-9}];
+ for(const q of all)f.ice(q);
+ assert.deepEqual(s.neighbors({dimension:f.dimension.id,p}).map(row=>row.p),all);
+ f.cells.clear();f.ice({x:4,y:69,z:-9});
+ assert.deepEqual(s.neighbors({dimension:f.dimension.id,p}).map(row=>row.p),[{x:4,y:69,z:-9}]);
+});
+test('a failed one-in-three draw still ages with fewer than four frosted neighbours, not with four',()=>{
+ for(const [count,expected] of [[3,1],[4,0]]){
+  const f=fixture(),s=new FrostAgingScheduler(f.world,{random:sequence(0,.5)});f.ice(loc());
+  for(const p of [loc(1),loc(-1),loc(0,80,1),loc(0,80,-1)].slice(0,count))f.ice(p);
+  s.place(f.dimension,loc());assert.equal(ageAfterFirstDue(f,s),expected,count+' neighbours');
+ }
+});
+test('a successful one-in-three draw ages even with four or more frosted neighbours',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});f.ice(loc());
+ for(const p of [loc(1),loc(-1),loc(0,80,1),loc(0,80,-1)])f.ice(p);
+ s.place(f.dimension,loc());assert.equal(ageAfterFirstDue(f,s),1);
+});
+test('brightness must exceed 11 minus age minus the frosted-ice light block',()=>{
+ for(const [age,light,expected] of [[0,10,0],[0,11,1],[2,8,2],[2,9,3]]){
+  const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});f.ice(loc(),age,light);
+  s.place(f.dimension,loc());assert.equal(ageAfterFirstDue(f,s),expected,`age ${age} light ${light}`);
+ }
+});
+test('only the final age needs every follow-up neighbour to be available',()=>{
+ const young=fixture(),s=new FrostAgingScheduler(young.world,{random:()=>0});young.ice(loc());const original=young.dimension.getBlock;
+ young.dimension.getBlock=p=>p.x===1?undefined:original(p);s.place(young.dimension,loc());
+ assert.equal(ageAfterFirstDue(young,s),1);assert.equal(s.rows.size,1);
+ const dark=fixture(),d=new FrostAgingScheduler(dark.world,{random:()=>0});dark.ice(loc(),3,0);const get=dark.dimension.getBlock;
+ dark.dimension.getBlock=p=>p.x===1?undefined:get(p);d.place(dark.dimension,loc());
+ for(let i=0;i<60;i++)d.tick();
+ assert.equal(dark.block(loc()).permutation.getState('age'),3);assert.equal([...d.rows.values()][0].due,d.clock+20);
+});
+test('neighbour updates melt frosted ice with fewer than two frosted neighbours only',()=>{
+ for(const [others,expected] of [[[loc(2),loc(1,81)],FROST],[[loc(2)],'minecraft:water']]){
+  const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});f.ice(loc());f.ice(loc(1));for(const p of others)f.ice(p);
+  s.place(f.dimension,loc());f.block(loc()).setType('minecraft:stone');s.removed(f.dimension,loc());
+  assert.equal(f.block(loc(1)).typeId,expected,others.length+' remaining neighbours');
+ }
+});
+test('a final melt ages surviving neighbours and gives them their own follow-up tick',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});f.ice(loc(),3);f.ice(loc(1));f.ice(loc(2));f.ice(loc(1,81));
+ s.place(f.dimension,loc());for(let i=0;i<60;i++)s.tick();
+ assert.equal(f.block(loc()).typeId,'minecraft:water');assert.equal(f.block(loc(1)).typeId,FROST);assert.equal(f.block(loc(1)).permutation.getState('age'),1);
+ assert.deepEqual([...s.rows.values()].map(row=>[row.p,row.due]),[[loc(1),s.clock+20]]);
+});
+test('positions outside the native height range read as air without touching the dimension',()=>{
+ const f=fixture();f.dimension.heightRange={min:-64,max:320};
+ for(const [y,inside] of [[-65,false],[-64,true],[319,true],[320,false]]){
+  f.queries.length=0;const block=frostBlock(f.dimension,loc(0,y));
+  assert.equal(f.queries.length,inside?1:0,'y '+y);
+  if(!inside){assert.equal(block.typeId,'minecraft:air');assert.equal(block.isAir,true);}
+ }
+});
+test('paused work in a confirmed unloaded chunk skips block reads inside the height range and resumes with its remaining delay',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});let chunkLoaded=true,reads=0;const get=f.dimension.getBlock;
+ f.dimension.getBlock=p=>{reads++;return get(p);};f.dimension.isChunkLoaded=()=>chunkLoaded;
+ f.ice(loc());s.place(f.dimension,loc());for(let i=0;i<30;i++)s.tick();
+ f.setLoaded(false);chunkLoaded=false;s.tick();assert.equal([...s.rows.values()][0].paused,30);
+ for(const range of [undefined,{min:80,max:320}]){f.dimension.heightRange=range;reads=0;for(let i=0;i<50;i++)s.tick();assert.equal(reads,0);}
+ f.dimension.heightRange={min:-64,max:80};s.tick();assert.equal(s.rows.size,0,'a row above the height range is no longer frosted ice');
+ const g=fixture(),t=new FrostAgingScheduler(g.world,{random:()=>0});let loaded=true;g.dimension.isChunkLoaded=()=>loaded;
+ g.ice(loc());t.place(g.dimension,loc());for(let i=0;i<30;i++)t.tick();g.setLoaded(false);loaded=false;for(let i=0;i<200;i++)t.tick();
+ g.setLoaded(true);loaded=true;t.tick();for(let i=0;i<29;i++)t.tick();assert.equal(g.block(loc()).permutation.getState('age'),0);t.tick();assert.equal(g.block(loc()).permutation.getState('age'),1);
+});
+test('queue shards use the saved key and payload format and decode back to the same rows',()=>{
+ const f=fixture(),p={x:-177,y:226,z:-163};let s=new FrostAgingScheduler(f.world,{random:()=>0});f.ice(p);s.place(f.dimension,p);s.flush();
+ // index=(x&15)|(z&15)<<4|(y&15)<<8=15|208|512=735, page 1; chunk floor(p/16).
+ assert.equal(f.properties.get('kwl:frost_ticks/minecraft%3Aoverworld/-12/14/-11/1'),'{"schema":1,"rows":[[735,60,null,0]]}');
+ assert.equal(f.properties.get('kwl:frost_order'),1);
+ s=new FrostAgingScheduler(f.world,{random:()=>0});
+ assert.deepEqual([...s.rows.values()],[{dimension:'minecraft:overworld',p,due:60,paused:null,order:0}]);assert.equal(s.order,1);
+});
+test('saved shard rows are written in ascending cell index order',()=>{
+ const f=fixture(),s=new FrostAgingScheduler(f.world,{random:()=>0});for(const x of [9,5,1]){f.ice(loc(x));s.place(f.dimension,loc(x));}s.flush();
+ assert.deepEqual(JSON.parse(f.properties.get('kwl:frost_ticks/minecraft%3Aoverworld/0/5/0/0')).rows.map(row=>row[0]),[1,5,9]);
 });
