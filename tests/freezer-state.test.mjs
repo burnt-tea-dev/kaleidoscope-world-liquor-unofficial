@@ -40,3 +40,17 @@ test('updating recipes does not restart an already active saved-world batch',()=
  const oldBatch={recipe:'kaleidoscope_world_liquor:freezer/pochi_pudding',input:[],fluid:null,remaining:1500,output:0};
  assert.equal(startFreezerRecipe(oldBatch,recipes),oldBatch);
 });
+test('every freezer recipe matches the current NeoForge 1.1.11 recipe file after the reviewed identity adapters',()=>{
+ // Adapters recorded in data/current-freezer-review.json identity_adapters.
+ const review=JSON.parse(fs.readFileSync(new URL('../data/current-freezer-review.json',import.meta.url)));
+ const adapt=id=>review.identity_adapters[id]??id.replace(/^kaleidoscope_twilight:/,review.identity_adapters.kaleidoscope_twilight+':');
+ const root=new URL('../data/java-parity/neoforge-1.1.11/freezer/',import.meta.url);
+ const names=fs.readdirSync(root).filter(file=>file.endsWith('.json')).sort();
+ assert.deepEqual(names,[...review.recipe_paths].sort());
+ const expected=names.map(file=>{
+  const source=JSON.parse(fs.readFileSync(new URL(file,root)));
+  return {...source,fluid:adapt(source.fluid),ingredients:source.ingredients.map(row=>[adapt(row.item)]),result:{...source.result,id:adapt(source.result.id)},id:'kaleidoscope_world_liquor:freezer/'+file.slice(0,-5)};
+ });
+ const byId=rows=>Object.fromEntries(rows.map(row=>[row.id,row]));
+ assert.deepEqual(byId(recipes),byId(expected));assert.equal(recipes.length,expected.length);
+});
