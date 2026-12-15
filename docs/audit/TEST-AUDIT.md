@@ -1,5 +1,11 @@
 # File-level verification inventory
 
+## Test cleanup — 2026-12-15
+
+Owner-approved cleanup after the 2026-12-15 mutation audit. Rows below keep their original classification as history.
+
+- Removed `tools/test_workflow_contracts.py`: it asserted the workflow YAML shape and only ever failed when the expected set was edited (runs 41614074315, 43216265903). The PyYAML install step it needed is removed too.
+
 ## Audio domain update — 2026-10-27
 
 W168 replaces the old record callbacks with actual per-instance lifecycle cases and original Java song/audio resource contracts in `tests/record-audio.test.mjs`. The affected record-script and sound-registry historical projections are retired, rather than supplied with another inverse source patch. `tests/native/record-instance-probe.js` records bounded target-engine handles and same-world saved-disc restart; the separate native-record capability fixture retains the parser failure with a working vanilla positive control. See [the dated scope](../RELEASE-NOTES-0.1.168.md). The inventory below retains its earlier source-reading scope.
